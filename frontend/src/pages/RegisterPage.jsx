@@ -110,7 +110,7 @@ export const RegisterPage = () => {
                 value={formData.username}
                 onChange={handleChange}
                 placeholder="alex_dev"
-                pattern="^[a-zA-Z0-9_-]+$"
+                pattern="[-a-zA-Z0-9_]+"
                 title="Letters, numbers, underscores, and dashes only"
                 className="w-full pl-10 pr-4 py-2.5 bg-[#0f111a] border border-[#252b3f] rounded-lg text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors"
                 required

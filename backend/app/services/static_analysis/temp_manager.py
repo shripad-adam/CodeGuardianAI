@@ -1,11 +1,13 @@
 """Secure temporary file manager for sandboxed static analysis."""
 import os
+import tempfile
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-# Base sandbox directory for ephemeral code analysis
-SANDBOX_DIR = Path(__file__).resolve().parent.parent.parent / "temp_submissions"
+# Base sandbox directory for ephemeral code analysis placed outside the project
+# tree so that file watchers (e.g. uvicorn --reload) are never triggered.
+SANDBOX_DIR = Path(tempfile.gettempdir()) / "codeguardian_submissions"
 
 
 def ensure_sandbox_dir() -> Path:
