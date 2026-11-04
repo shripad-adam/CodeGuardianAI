@@ -1,4 +1,12 @@
 """Main FastAPI application entrypoint for CodeGuardian AI."""
+import sys
+from pathlib import Path
+
+# Ensure backend directory is in Python module search path
+backend_dir = Path(__file__).resolve().parent
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
+
 from contextlib import asynccontextmanager
 import logging
 from fastapi import FastAPI, Request, status

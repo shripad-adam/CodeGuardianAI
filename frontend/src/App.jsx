@@ -7,6 +7,8 @@ import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { NewReviewPage } from './pages/NewReviewPage';
 import { ReviewDetailPage } from './pages/ReviewDetailPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -30,16 +32,6 @@ const ProtectedRoute = ({ children }) => {
   return <AppLayout>{children}</AppLayout>;
 };
 
-// Placeholder component for routes to be completed in Phase 6 & 7
-const PlaceholderPage = ({ title, desc }) => (
-  <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
-    <h2 className="text-xl font-bold text-white mb-2">{title}</h2>
-    <p className="text-sm text-slate-400 mb-6">{desc}</p>
-    <span className="text-xs font-mono text-cyan-400 px-3 py-1 rounded bg-cyan-500/10 border border-cyan-500/20">
-      Module Ready for Phase 6 / 7
-    </span>
-  </div>
-);
 
 function AppRoutes() {
   const { isAuthenticated } = useAuth();
@@ -89,7 +81,7 @@ function AppRoutes() {
         path="/history"
         element={
           <ProtectedRoute>
-            <PlaceholderPage title="Review History Audit Log" desc="Searchable and filterable archive of past reviews" />
+            <HistoryPage />
           </ProtectedRoute>
         }
       />
@@ -97,7 +89,7 @@ function AppRoutes() {
         path="/profile"
         element={
           <ProtectedRoute>
-            <PlaceholderPage title="Developer Profile & Settings" desc="Account preferences, default language, and API configuration" />
+            <ProfilePage />
           </ProtectedRoute>
         }
       />
