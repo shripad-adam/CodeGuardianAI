@@ -37,6 +37,21 @@ export const NewReviewPage = () => {
     }
   }, [user]);
 
+  // Fetch next sequential incremental title (e.g. Untitled, Untitled1, Untitled2...)
+  useEffect(() => {
+    const fetchNextTitle = async () => {
+      try {
+        const res = await reviewApi.getNextTitle();
+        if (res?.title) {
+          setTitle(res.title);
+        }
+      } catch (err) {
+        // Keep fallback default
+      }
+    };
+    fetchNextTitle();
+  }, []);
+
   const handleSubmit = async () => {
     if (!code.trim()) {
       setError('Source code cannot be empty.');

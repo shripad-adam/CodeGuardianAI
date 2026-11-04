@@ -26,6 +26,16 @@ export const reviewApi = {
     return response.data;
   },
 
+  deleteAllReviews: async () => {
+    const response = await axiosClient.delete('/reviews');
+    return response.data;
+  },
+
+  getNextTitle: async () => {
+    const response = await axiosClient.get('/reviews/next-title');
+    return response.data;
+  },
+
   downloadPdf: async (reviewId) => {
     const response = await axiosClient.get(`/reviews/${reviewId}/pdf`, {
       responseType: 'blob',

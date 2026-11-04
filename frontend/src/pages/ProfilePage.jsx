@@ -9,9 +9,11 @@ import {
   Cpu,
   Bot,
   Database,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api/authApi';
+import { reviewApi } from '../api/reviewApi';
 
 export const ProfilePage = () => {
   const { user, updateProfile } = useAuth();
@@ -44,6 +46,28 @@ export const ProfilePage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordMsg, setPasswordMsg] = useState(null);
   const [passwordLoading, setPasswordLoading] = useState(false);
+
+  // Review cleanup state
+  const [clearingData, setClearingData] = useState(false);
+  const [clearMsg, setClearMsg] = useState(null);
+
+  const handleClearAllReviews = async () => {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete ALL reviews in your account?\n\nThis permanently purges all code reviews, generated audit reports, scorecards, and AI diffs.'
+    );
+    if (!confirmed) return;
+
+    setClearingData(true);
+    setClearMsg(null);
+    try {
+      const res = await reviewApi.deleteAllReviews();
+      setClearMsg({ type: 'success', text: res.message || 'All reviews successfully deleted.' });
+    } catch (err) {
+      setClearMsg({ type: 'error', text: 'Failed to delete reviews.' });
+    } finally {
+      setClearingData(false);
+    }
+  };
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
@@ -294,7 +318,7 @@ export const ProfilePage = () => {
             <Bot className="w-4 h-4 text-purple-400 mt-0.5 flex-shrink-0" />
             <div>
               <span className="text-white font-semibold block">Google Gemini API</span>
-              <span className="text-slate-400 text-[11px]">Model: gemini-1.5-flash</span>
+              <span className="text-slate-400 text-[11px]">Model: gemini-3.5-flash-lite</span>
               <span className="text-emerald-400 text-[10px] block mt-1">Structured JSON Engine</span>
             </div>
           </div>
@@ -303,7 +327,7 @@ export const ProfilePage = () => {
             <Cpu className="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0" />
             <div>
               <span className="text-white font-semibold block">Deterministic Linters</span>
-              <span className="text-slate-400 text-[11px]">Ruff 0.17 + Node Compiler</span>
+              <span className="text-slate-400 text-[11px]">Ruff 0.17 + Java/C++ Rules</span>
               <span className="text-cyan-400 text-[10px] block mt-1">Zero-Hallucination AST</span>
             </div>
           </div>
@@ -317,6 +341,38 @@ export const ProfilePage = () => {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Review History Data Management (Danger Zone) */}
+      <div className="bg-[#141724] border border-rose-500/20 rounded-2xl p-6 shadow-xl space-y-4">
+        <div>
+          <h3 className="font-semibold text-rose-400 text-sm tracking-tight flex items-center gap-2">
+            <Trash2 className="w-4 h-4" />
+            <span>Data Management & Review History</span>
+          </h3>
+          <p className="text-xs text-slate-400 mt-1">
+            Permanently clear all historical code reviews, detected findings, scorecards, and AI diffs associated with your account.
+          </p>
+        </div>
+
+        {clearMsg && (
+          <div className={`p-3 rounded-lg text-xs flex items-center gap-2 ${
+            clearMsg.type === 'success'
+              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+          }`}>
+            <span>{clearMsg.text}</span>
+          </div>
+        )}
+
+        <button
+          onClick={handleClearAllReviews}
+          disabled={clearingData}
+          className="py-2 px-4 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/30 text-xs font-medium transition-all flex items-center gap-2 disabled:opacity-50"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>{clearingData ? 'Deleting All Reviews...' : 'Delete All Reviews'}</span>
+        </button>
       </div>
     </div>
   );

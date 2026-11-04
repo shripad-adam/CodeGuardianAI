@@ -1,6 +1,7 @@
 """Review orchestrator service coordinating static analysis, Gemini AI, scoring, and DB persistence."""
 from datetime import datetime, timezone
 import hashlib
+import re
 import time
 from typing import List, Optional
 from bson import ObjectId
@@ -115,10 +116,24 @@ class ReviewService:
 
         duration_ms = int((time.time() - start_time) * 1000)
 
+        # Resolve sequential Untitled titles if empty or default Untitled
+        requested_title = (req.title or "").strip()
+        if not requested_title or requested_title.lower() == "untitled" or re.match(r"^untitled\d*$", requested_title, re.IGNORECASE):
+            existing = await db.code_reviews.find_one({
+                "user_id": user_id,
+                "title": {"$regex": f"^{re.escape(requested_title)}$", "$options": "i"}
+            })
+            if existing or not requested_title:
+                review_title = await cls.get_next_untitled_title(db, user_id)
+            else:
+                review_title = requested_title
+        else:
+            review_title = requested_title
+
         # 6. Persist Parent CodeReview Document
         review_doc = {
             "user_id": user_id,
-            "title": req.title or "Untitled Review",
+            "title": review_title,
             "language": req.language.lower(),
             "code_snippet": code_clean,
             "code_hash": code_hash,
@@ -365,3 +380,52 @@ class ReviewService:
         await db.optimized_code.delete_one({"review_id": review_id})
 
         return {"message": f"Review '{review_id}' successfully deleted."}
+
+    @classmethod
+    async def delete_all_reviews(
+        cls,
+        db: AsyncIOMotorDatabase,
+        user_id: str
+    ) -> dict:
+        """Permanently deletes all code reviews, findings, and optimized code for a user."""
+        cursor = db.code_reviews.find({"user_id": user_id}, {"_id": 1})
+        docs = await cursor.to_list(length=10000)
+
+        if not docs:
+            return {"message": "No reviews found to delete.", "deleted_count": 0}
+
+        obj_ids = [d["_id"] for d in docs]
+        str_ids = [str(d["_id"]) for d in docs]
+
+        del_reviews = await db.code_reviews.delete_many({"_id": {"$in": obj_ids}})
+        del_findings = await db.review_findings.delete_many({"review_id": {"$in": str_ids}})
+        del_diffs = await db.optimized_code.delete_many({"review_id": {"$in": str_ids}})
+
+        return {
+            "message": f"Successfully deleted {del_reviews.deleted_count} review(s).",
+            "deleted_count": del_reviews.deleted_count,
+            "deleted_findings_count": del_findings.deleted_count,
+            "deleted_optimized_count": del_diffs.deleted_count,
+        }
+
+    @classmethod
+    async def get_next_untitled_title(
+        cls,
+        db: AsyncIOMotorDatabase,
+        user_id: str
+    ) -> str:
+        """Calculates next incremental title: Untitled, Untitled1, Untitled2..."""
+        cursor = db.code_reviews.find(
+            {"user_id": user_id, "title": {"$regex": r"^Untitled\d*$", "$options": "i"}},
+            {"title": 1}
+        )
+        docs = await cursor.to_list(length=1000)
+        existing_titles = {d.get("title", "").strip().lower() for d in docs}
+
+        if "untitled" not in existing_titles:
+            return "Untitled"
+
+        idx = 1
+        while f"untitled{idx}" in existing_titles:
+            idx += 1
+        return f"Untitled{idx}"

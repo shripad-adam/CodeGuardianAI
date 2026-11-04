@@ -9,7 +9,7 @@ from app.schemas.finding_schemas import ReviewFindingResponse
 class ReviewSubmissionRequest(BaseModel):
     code: str = Field(min_length=1, max_length=50000, description="Source code text to analyze")
     language: str = Field(description="Programming language: python, javascript, java, cpp")
-    title: Optional[str] = Field(default="Untitled Review", max_length=150)
+    title: Optional[str] = Field(default="Untitled", max_length=150)
 
 
 class OptimizedCodeResponse(BaseModel):

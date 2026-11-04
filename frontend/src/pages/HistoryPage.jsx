@@ -26,6 +26,7 @@ export const HistoryPage = () => {
   const [languageFilter, setLanguageFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
 
   const fetchReviews = async () => {
     setLoading(true);
@@ -61,6 +62,25 @@ export const HistoryPage = () => {
     }
   };
 
+  const handleDeleteAll = async () => {
+    if (total === 0) return;
+    const confirmed = window.confirm(
+      `Are you sure you want to delete ALL ${total} reviews?\n\nThis will permanently delete all code reviews, detected findings, scorecards, and AI diffs. This action cannot be undone.`
+    );
+    if (!confirmed) return;
+
+    setIsDeletingAll(true);
+    try {
+      await reviewApi.deleteAllReviews();
+      setPage(1);
+      fetchReviews();
+    } catch (err) {
+      console.error('Failed to delete all reviews:', err);
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
+
   const handleDownloadPdf = async (id) => {
     try {
       await reviewApi.downloadPdf(id);
@@ -87,13 +107,27 @@ export const HistoryPage = () => {
           </p>
         </div>
 
-        <Link
-          to="/reviews/new"
-          className="flex items-center gap-2 py-2 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-xs shadow-md shadow-cyan-500/20 transition-all"
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>New Review</span>
-        </Link>
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          {total > 0 && (
+            <button
+              onClick={handleDeleteAll}
+              disabled={isDeletingAll}
+              className="flex items-center gap-1.5 py-2 px-3.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 border border-rose-500/30 text-xs font-medium transition-all disabled:opacity-50"
+              title="Delete all reviews permanently"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isDeletingAll ? 'Deleting...' : 'Delete All Reviews'}</span>
+            </button>
+          )}
+
+          <Link
+            to="/reviews/new"
+            className="flex items-center gap-2 py-2 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-xs shadow-md shadow-cyan-500/20 transition-all"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>New Review</span>
+          </Link>
+        </div>
       </div>
 
       {/* Search & Filter Bar */}

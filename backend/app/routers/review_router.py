@@ -57,6 +57,21 @@ async def list_reviews(
 
 
 @router.get(
+    "/next-title",
+    status_code=status.HTTP_200_OK,
+    summary="Get next incremental default title",
+    description="Returns the next available untitled title: Untitled, Untitled1, Untitled2..."
+)
+async def get_next_title(
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
+    user_id = str(current_user["_id"])
+    next_title = await ReviewService.get_next_untitled_title(db, user_id)
+    return {"title": next_title}
+
+
+@router.get(
     "/{review_id}",
     response_model=ReviewDetailResponse,
     status_code=status.HTTP_200_OK,
@@ -125,6 +140,20 @@ async def download_review_pdf(
             "Content-Disposition": f'attachment; filename="{filename}"'
         }
     )
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_200_OK,
+    summary="Delete all code reviews for current user",
+    description="Permanently deletes all code reviews, associated findings, and optimized code diffs for the authenticated user."
+)
+async def delete_all_reviews(
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
+    user_id = str(current_user["_id"])
+    return await ReviewService.delete_all_reviews(db, user_id)
 
 
 @router.delete(
