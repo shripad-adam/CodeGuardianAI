@@ -177,4 +177,50 @@ class JavaAnalyzer(BaseStaticAnalyzer):
                     )
                 )
 
+            # 5. Array Index Off-by-One in Loop Bound (<= array.length)
+            if re.search(r'for\s*\([^;]*;\s*[a-zA-Z0-9_]+\s*<=\s*[a-zA-Z0-9_]+\.length\s*;', clean):
+                findings.append(
+                    StaticFinding(
+                        title="Array Index Off-by-One Loop Condition (<= length)",
+                        category="bug",
+                        severity="critical",
+                        line=idx,
+                        rule_id="array-index-out-of-bounds",
+                        message="Iterating with '<= array.length' will throw an ArrayIndexOutOfBoundsException at runtime on the final iteration because valid Java array indices are 0 to length - 1.",
+                        source_tool="java-rule-engine",
+                        suggested_fix="Change '<=' to '<' in the loop condition."
+                    )
+                )
+
+            # 6. Unchecked Division by Array Length (Potential Division by Zero / ArithmeticException)
+            if re.search(r'/\s*[a-zA-Z0-9_]+\.length\b', clean):
+                findings.append(
+                    StaticFinding(
+                        title="Unchecked Division by Array Length",
+                        category="bug",
+                        severity="major",
+                        line=idx,
+                        rule_id="divide-by-zero-array-length",
+                        message="Dividing by array length without verifying length > 0 triggers ArithmeticException: / by zero if the input array is empty.",
+                        source_tool="java-rule-engine",
+                        suggested_fix="Add a guard clause: if (numbers == null || numbers.length == 0) return 0; before division."
+                    )
+                )
+
+            # 7. Invalid standard stream / identifier typo (e.g. System.ott.println)
+            stream_typo = re.search(r'\bSystem\.([a-zA-Z0-9_]+)\b', clean)
+            if stream_typo and stream_typo.group(1) not in {"out", "err", "in", "gc", "exit", "currentTimeMillis", "nanoTime", "arraycopy", "getenv", "getProperty", "lineSeparator", "setOut", "setErr", "setIn"}:
+                findings.append(
+                    StaticFinding(
+                        title=f"Invalid System Property/Stream: 'System.{stream_typo.group(1)}'",
+                        category="syntax",
+                        severity="critical",
+                        line=idx,
+                        rule_id="invalid-system-stream",
+                        message=f"'System.{stream_typo.group(1)}' does not exist in java.lang.System. Did you mean 'System.out'?",
+                        source_tool="java-rule-engine",
+                        suggested_fix=f"Replace 'System.{stream_typo.group(1)}' with 'System.out'."
+                    )
+                )
+
         return findings
