@@ -1,20 +1,41 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Sparkles, Terminal, AlertCircle } from 'lucide-react';
 import { reviewApi } from '../api/reviewApi';
+import { useAuth } from '../context/AuthContext';
 import { EditorToolbar } from '../components/editor/EditorToolbar';
 import { MonacoCodeEditor } from '../components/editor/MonacoCodeEditor';
 import { STARTER_CODE } from '../utils/starterCode';
 
 export const NewReviewPage = () => {
-  const [title, setTitle] = useState('Authentication & Logic Audit');
-  const [language, setLanguage] = useState('python');
-  const [code, setCode] = useState(STARTER_CODE.python);
+  const { user } = useAuth();
+
+  const getInitialLanguage = () => {
+    return user?.settings?.default_language || localStorage.getItem('codeguardian_default_lang') || 'python';
+  };
+
+  const initialLang = getInitialLanguage();
+
+  const [title, setTitle] = useState('Untitled');
+  const [language, setLanguage] = useState(initialLang);
+  const [code, setCode] = useState(STARTER_CODE[initialLang] || STARTER_CODE.python);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStep, setAnalysisStep] = useState(1);
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
+
+  // Sync with user's preferred default language when profile is loaded/updated
+  useEffect(() => {
+    const userDefault = user?.settings?.default_language || localStorage.getItem('codeguardian_default_lang');
+    if (userDefault && userDefault !== language) {
+      const isUnmodifiedStarter = !code.trim() || Object.values(STARTER_CODE).includes(code);
+      setLanguage(userDefault);
+      if (isUnmodifiedStarter) {
+        setCode(STARTER_CODE[userDefault] || '');
+      }
+    }
+  }, [user]);
 
   const handleSubmit = async () => {
     if (!code.trim()) {
@@ -32,7 +53,7 @@ export const NewReviewPage = () => {
 
     try {
       const result = await reviewApi.submitReview({
-        title: title.trim() || 'Untitled Review',
+        title: title.trim() || 'Untitled',
         language,
         code,
       });
@@ -71,7 +92,7 @@ export const NewReviewPage = () => {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             disabled={isAnalyzing}
-            placeholder="Audit Title (e.g. Auth Refactor)"
+            placeholder="Untitled"
             className="w-full px-3.5 py-2 bg-[#141724] border border-[#252b3f] rounded-lg text-white text-xs font-medium placeholder-slate-500 focus:outline-none focus:border-cyan-500"
           />
         </div>

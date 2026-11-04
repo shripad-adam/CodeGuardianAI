@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   User,
   Shield,
@@ -18,11 +18,22 @@ export const ProfilePage = () => {
 
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [defaultLanguage, setDefaultLanguage] = useState(
-    user?.settings?.default_language || 'python'
+    user?.settings?.default_language || localStorage.getItem('codeguardian_default_lang') || 'python'
   );
   const [emailNotifications, setEmailNotifications] = useState(
     user?.settings?.email_notifications ?? true
   );
+
+  useEffect(() => {
+    if (user) {
+      if (user.full_name) setFullName(user.full_name);
+      const lang = user.settings?.default_language || localStorage.getItem('codeguardian_default_lang');
+      if (lang) setDefaultLanguage(lang);
+      if (user.settings?.email_notifications !== undefined) {
+        setEmailNotifications(user.settings.email_notifications);
+      }
+    }
+  }, [user]);
 
   const [profileMsg, setProfileMsg] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
@@ -40,6 +51,7 @@ export const ProfilePage = () => {
     setProfileLoading(true);
 
     try {
+      localStorage.setItem('codeguardian_default_lang', defaultLanguage);
       await updateProfile({
         full_name: fullName.trim(),
         settings: {

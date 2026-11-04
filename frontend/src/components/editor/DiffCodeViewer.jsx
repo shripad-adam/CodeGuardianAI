@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import { DiffEditor } from '@monaco-editor/react';
 
 export const DiffCodeViewer = ({
@@ -7,6 +7,8 @@ export const DiffCodeViewer = ({
   language = 'python',
   height = '580px',
 }) => {
+  const editorRef = useRef(null);
+
   const monacoLanguageMap = {
     python: 'python',
     javascript: 'javascript',
@@ -15,6 +17,29 @@ export const DiffCodeViewer = ({
   };
 
   const monacoLang = monacoLanguageMap[language.toLowerCase()] || 'plaintext';
+
+  // Safely detach models before unmounting to prevent Monaco assertion error:
+  // "TextModel got disposed before DiffEditorWidget model got reset"
+  useEffect(() => {
+    return () => {
+      if (editorRef.current) {
+        try {
+          const model = editorRef.current.getModel();
+          editorRef.current.setModel(null);
+          if (model) {
+            model.original?.dispose();
+            model.modified?.dispose();
+          }
+        } catch {
+          // Ignore lifecycle disposal races gracefully
+        }
+      }
+    };
+  }, []);
+
+  const handleMount = (editor) => {
+    editorRef.current = editor;
+  };
 
   return (
     <div className="border border-[#23283b] rounded-xl overflow-hidden shadow-2xl bg-[#1e1e1e]">
@@ -35,6 +60,9 @@ export const DiffCodeViewer = ({
         original={originalCode}
         modified={optimizedCode}
         theme="vs-dark"
+        keepCurrentOriginalModel={true}
+        keepCurrentModifiedModel={true}
+        onMount={handleMount}
         options={{
           readOnly: true,
           renderSideBySide: true,

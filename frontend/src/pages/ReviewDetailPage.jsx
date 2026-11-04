@@ -254,125 +254,119 @@ export const ReviewDetailPage = () => {
       </div>
 
       {/* Tab 1: Findings */}
-      {activeTab === 'findings' && (
-        <div className="space-y-4">
-          {/* Filters Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-[#141724] border border-[#23283b] rounded-xl p-3">
-            <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
-              <Filter className="w-3.5 h-3.5 text-cyan-400" />
-              <span>Filter by Severity:</span>
-              <div className="flex items-center gap-1 ml-1">
-                {['all', 'critical', 'major', 'minor', 'info'].map((lvl) => (
-                  <button
-                    key={lvl}
-                    onClick={() => setSeverityFilter(lvl)}
-                    className={`px-2.5 py-1 rounded-md text-xs font-mono capitalize transition-colors ${
-                      severityFilter === lvl
-                        ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                        : 'text-slate-400 hover:text-white hover:bg-[#1e2336]'
-                    }`}
-                  >
-                    {lvl}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <span className="text-xs text-slate-500 font-mono">
-              Showing {filteredFindings.length} of {review.findings?.length || 0} items
-            </span>
-          </div>
-
-          {/* Finding Cards List */}
-          {filteredFindings.length > 0 ? (
-            <div className="space-y-3">
-              {filteredFindings.map((finding) => (
-                <FindingCard key={finding.id} finding={finding} />
+      <div className={activeTab === 'findings' ? 'space-y-4' : 'hidden'}>
+        {/* Filters Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#141724] border border-[#23283b] rounded-xl p-3">
+          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
+            <Filter className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Filter by Severity:</span>
+            <div className="flex items-center gap-1 ml-1">
+              {['all', 'critical', 'major', 'minor', 'info'].map((lvl) => (
+                <button
+                  key={lvl}
+                  onClick={() => setSeverityFilter(lvl)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-mono capitalize transition-colors ${
+                    severityFilter === lvl
+                      ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                      : 'text-slate-400 hover:text-white hover:bg-[#1e2336]'
+                  }`}
+                >
+                  {lvl}
+                </button>
               ))}
             </div>
-          ) : (
-            <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
-              <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
-              <h4 className="text-base font-semibold text-white">No Issues Matching Filters</h4>
-              <p className="text-xs text-slate-400 mt-1">Try resetting the severity or category filter.</p>
-            </div>
-          )}
+          </div>
+
+          <span className="text-xs text-slate-500 font-mono">
+            Showing {filteredFindings.length} of {review.findings?.length || 0} items
+          </span>
         </div>
-      )}
+
+        {/* Finding Cards List */}
+        {filteredFindings.length > 0 ? (
+          <div className="space-y-3">
+            {filteredFindings.map((finding) => (
+              <FindingCard key={finding.id} finding={finding} />
+            ))}
+          </div>
+        ) : (
+          <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
+            <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
+            <h4 className="text-base font-semibold text-white">No Issues Matching Filters</h4>
+            <p className="text-xs text-slate-400 mt-1">Try resetting the severity or category filter.</p>
+          </div>
+        )}
+      </div>
 
       {/* Tab 2: Optimization Diff */}
-      {activeTab === 'diff' && (
-        <div className="space-y-6">
-          {review.optimized_code ? (
-            <>
-              {/* Complexity Metrics Pill */}
-              <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h4 className="text-sm font-semibold text-white">Algorithmic Complexity Optimization</h4>
-                  <p className="text-xs text-slate-400 mt-0.5">Big-O time and space scaling comparison</p>
-                </div>
-
-                <div className="flex items-center gap-4 text-xs font-mono">
-                  <div className="px-3 py-1.5 rounded-lg bg-[#0f111a] border border-[#23283b]">
-                    <span className="text-slate-400">Time Before: </span>
-                    <span className="text-rose-400 font-bold">{review.optimized_code.time_complexity_before || 'O(N)'}</span>
-                  </div>
-                  <span className="text-cyan-400 font-bold">&rarr;</span>
-                  <div className="px-3 py-1.5 rounded-lg bg-[#0f111a] border border-[#23283b]">
-                    <span className="text-slate-400">Time After: </span>
-                    <span className="text-emerald-400 font-bold">{review.optimized_code.time_complexity_after || 'O(N)'}</span>
-                  </div>
-                </div>
+      <div className={activeTab === 'diff' ? 'space-y-6' : 'hidden'}>
+        {review.optimized_code ? (
+          <>
+            {/* Complexity Metrics Pill */}
+            <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h4 className="text-sm font-semibold text-white">Algorithmic Complexity Optimization</h4>
+                <p className="text-xs text-slate-400 mt-0.5">Big-O time and space scaling comparison</p>
               </div>
 
-              {/* Improvements List */}
-              {review.optimized_code.improvements?.length > 0 && (
-                <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 space-y-2.5">
-                  <h4 className="text-xs font-mono uppercase text-slate-400 tracking-wider">
-                    Key Refactorings Applied
-                  </h4>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
-                    {review.optimized_code.improvements.map((imp, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                        <span>{imp}</span>
-                      </li>
-                    ))}
-                  </ul>
+              <div className="flex items-center gap-4 text-xs font-mono">
+                <div className="px-3 py-1.5 rounded-lg bg-[#0f111a] border border-[#23283b]">
+                  <span className="text-slate-400">Time Before: </span>
+                  <span className="text-rose-400 font-bold">{review.optimized_code.time_complexity_before || 'O(N)'}</span>
                 </div>
-              )}
-
-              {/* Monaco Side-by-Side Diff Editor */}
-              <DiffCodeViewer
-                originalCode={review.code_snippet}
-                optimizedCode={review.optimized_code.optimized_code}
-                language={review.language}
-                height="600px"
-              />
-            </>
-          ) : (
-            <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
-              <p className="text-sm text-slate-400">No optimized version generated for this review.</p>
+                <span className="text-cyan-400 font-bold">&rarr;</span>
+                <div className="px-3 py-1.5 rounded-lg bg-[#0f111a] border border-[#23283b]">
+                  <span className="text-slate-400">Time After: </span>
+                  <span className="text-emerald-400 font-bold">{review.optimized_code.time_complexity_after || 'O(N)'}</span>
+                </div>
+              </div>
             </div>
-          )}
-        </div>
-      )}
+
+            {/* Improvements List */}
+            {review.optimized_code.improvements?.length > 0 && (
+              <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 space-y-2.5">
+                <h4 className="text-xs font-mono uppercase text-slate-400 tracking-wider">
+                  Key Refactorings Applied
+                </h4>
+                <ul className="space-y-1.5 text-xs text-slate-300">
+                  {review.optimized_code.improvements.map((imp, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+                      <span>{imp}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Monaco Side-by-Side Diff Editor */}
+            <DiffCodeViewer
+              originalCode={review.code_snippet}
+              optimizedCode={review.optimized_code.optimized_code}
+              language={review.language}
+              height="600px"
+            />
+          </>
+        ) : (
+          <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
+            <p className="text-sm text-slate-400">No optimized version generated for this review.</p>
+          </div>
+        )}
+      </div>
 
       {/* Tab 3: Original Code */}
-      {activeTab === 'code' && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-400 font-mono px-2">
-            <span>Submitted Source Code ({review.language})</span>
-            <span>{review.line_count} lines</span>
-          </div>
-          <MonacoCodeEditor
-            code={review.code_snippet}
-            language={review.language}
-            readOnly={true}
-            height="600px"
-          />
+      <div className={activeTab === 'code' ? 'space-y-3' : 'hidden'}>
+        <div className="flex items-center justify-between text-xs text-slate-400 font-mono px-2">
+          <span>Submitted Source Code ({review.language})</span>
+          <span>{review.line_count} lines</span>
         </div>
-      )}
+        <MonacoCodeEditor
+          code={review.code_snippet}
+          language={review.language}
+          readOnly={true}
+          height="600px"
+        />
+      </div>
     </div>
   );
 };
