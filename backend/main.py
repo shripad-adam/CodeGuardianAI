@@ -10,7 +10,7 @@ from slowapi.errors import RateLimitExceeded
 from app.config import settings
 from app.core.database import check_db_health, close_mongo_connection, connect_to_mongo
 from app.core.rate_limiter import limiter
-from app.routers import auth_router, user_router, review_router
+from app.routers import auth_router, user_router, review_router, analytics_router
 
 # Configure logging
 logging.basicConfig(
@@ -85,6 +85,7 @@ async def health_check():
 app.include_router(auth_router.router, prefix="/api/v1")
 app.include_router(user_router.router, prefix="/api/v1")
 app.include_router(review_router.router, prefix="/api/v1")
+app.include_router(analytics_router.router, prefix="/api/v1")
 
 
 if __name__ == "__main__":

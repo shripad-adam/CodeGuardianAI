@@ -1,6 +1,10 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { AppLayout } from './components/layout/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { DashboardPage } from './pages/DashboardPage';
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -21,31 +25,83 @@ const ProtectedRoute = ({ children }) => {
     return <Navigate to="/login" replace />;
   }
 
-  return children;
+  return <AppLayout>{children}</AppLayout>;
 };
 
-// Placeholder view component for initial routing
-const PlaceholderView = ({ title, description }) => (
-  <div className="p-8 text-center text-slate-300">
-    <h2 className="text-2xl font-bold text-white mb-2">{title}</h2>
-    <p className="text-slate-400">{description}</p>
+// Placeholder component for routes to be completed in Phase 6 & 7
+const PlaceholderPage = ({ title, desc }) => (
+  <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
+    <h2 className="text-xl font-bold text-white mb-2">{title}</h2>
+    <p className="text-sm text-slate-400 mb-6">{desc}</p>
+    <span className="text-xs font-mono text-cyan-400 px-3 py-1 rounded bg-cyan-500/10 border border-cyan-500/20">
+      Module Ready for Phase 6 / 7
+    </span>
   </div>
 );
 
 function AppRoutes() {
+  const { isAuthenticated } = useAuth();
+
   return (
     <Routes>
-      <Route path="/login" element={<PlaceholderView title="Login" description="Sign in to your developer workspace" />} />
-      <Route path="/register" element={<PlaceholderView title="Register" description="Create an account to start reviewing code" />} />
+      {/* Public Auth Routes */}
+      <Route
+        path="/login"
+        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+      />
+      <Route
+        path="/register"
+        element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <RegisterPage />}
+      />
+
+      {/* Protected Developer Routes */}
       <Route
         path="/"
+        element={<Navigate to="/dashboard" replace />}
+      />
+      <Route
+        path="/dashboard"
         element={
           <ProtectedRoute>
-            <PlaceholderView title="Dashboard" description="Welcome to CodeGuardian AI Dashboard" />
+            <DashboardPage />
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route
+        path="/reviews/new"
+        element={
+          <ProtectedRoute>
+            <PlaceholderPage title="Multi-Language Monaco Code Review" desc="Submit source code for real-time static & Gemini analysis" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/reviews/:id"
+        element={
+          <ProtectedRoute>
+            <PlaceholderPage title="Review Detail & Monaco Diff Viewer" desc="Granular findings tree and before/after code comparison" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/history"
+        element={
+          <ProtectedRoute>
+            <PlaceholderPage title="Review History Audit Log" desc="Searchable and filterable archive of past reviews" />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <PlaceholderPage title="Developer Profile & Settings" desc="Account preferences, default language, and API configuration" />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 404 Fallback */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }
