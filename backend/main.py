@@ -1,0 +1,96 @@
+"""Main FastAPI application entrypoint for CodeGuardian AI."""
+from contextlib import asynccontextmanager
+import logging
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
+from app.config import settings
+from app.core.database import check_db_health, close_mongo_connection, connect_to_mongo
+from app.core.rate_limiter import limiter
+from app.routers import auth_router, user_router
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO if not settings.DEBUG else logging.DEBUG,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger("codeguardian.api")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan context manager for startup and shutdown hooks."""
+    logger.info("Initializing CodeGuardian AI API...")
+    await connect_to_mongo()
+    yield
+    logger.info("Shutting down CodeGuardian AI API...")
+    await close_mongo_connection()
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version="1.0.0",
+    description="Enterprise-grade AI-powered code review and optimization API.",
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/api/v1/openapi.json"
+)
+
+# Attach rate limiter to app state
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/", tags=["System"])
+async def root():
+    """Root info endpoint."""
+    return {
+        "service": settings.APP_NAME,
+        "version": "1.0.0",
+        "status": "online",
+        "documentation": "/docs"
+    }
+
+
+@app.get("/api/v1/health", tags=["System"])
+async def health_check():
+    """Health check endpoint probing database connectivity."""
+    db_health = await check_db_health()
+    is_healthy = db_health.get("status") == "connected"
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if is_healthy else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "app": settings.APP_NAME,
+            "status": "healthy" if is_healthy else "degraded",
+            "environment": settings.APP_ENV,
+            "database": db_health
+        }
+    )
+
+
+# Mount API routers
+app.include_router(auth_router.router, prefix="/api/v1")
+app.include_router(user_router.router, prefix="/api/v1")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app",
+        host=settings.HOST,
+        port=settings.PORT,
+        reload=settings.DEBUG
+    )
