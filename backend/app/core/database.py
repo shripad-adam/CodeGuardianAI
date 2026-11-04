@@ -26,10 +26,19 @@ async def connect_to_mongo():
     """Initialize MongoDB connection and ensure collection indexes."""
     try:
         logger.info(f"Connecting to MongoDB at {settings.MONGODB_URI}...")
+        client_kwargs = {
+            "serverSelectionTimeoutMS": 5000,
+            "connectTimeoutMS": 5000,
+        }
+        try:
+            import certifi
+            client_kwargs["tlsCAFile"] = certifi.where()
+        except ImportError:
+            pass
+
         db_manager.client = AsyncIOMotorClient(
             settings.MONGODB_URI,
-            serverSelectionTimeoutMS=5000,
-            connectTimeoutMS=5000
+            **client_kwargs
         )
         db_manager.db = db_manager.client[settings.MONGODB_DB_NAME]
         
