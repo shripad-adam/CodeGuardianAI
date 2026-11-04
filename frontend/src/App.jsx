@@ -5,6 +5,8 @@ import { AppLayout } from './components/layout/AppLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { NewReviewPage } from './pages/NewReviewPage';
+import { ReviewDetailPage } from './pages/ReviewDetailPage';
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -71,7 +73,7 @@ function AppRoutes() {
         path="/reviews/new"
         element={
           <ProtectedRoute>
-            <PlaceholderPage title="Multi-Language Monaco Code Review" desc="Submit source code for real-time static & Gemini analysis" />
+            <NewReviewPage />
           </ProtectedRoute>
         }
       />
@@ -79,7 +81,7 @@ function AppRoutes() {
         path="/reviews/:id"
         element={
           <ProtectedRoute>
-            <PlaceholderPage title="Review Detail & Monaco Diff Viewer" desc="Granular findings tree and before/after code comparison" />
+            <ReviewDetailPage />
           </ProtectedRoute>
         }
       />
