@@ -1,6 +1,7 @@
 """Review management and submission endpoints."""
 from typing import Optional
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.core.dependencies import get_current_user, get_db
@@ -12,6 +13,7 @@ from app.schemas.review_schemas import (
     ReviewSubmissionRequest,
 )
 from app.services.review_service import ReviewService
+from app.services.pdf_service import PdfService
 
 router = APIRouter(prefix="/reviews", tags=["Code Reviews"])
 
@@ -85,6 +87,44 @@ async def get_optimized_code(
     user_id = str(current_user["_id"])
     detail = await ReviewService.get_review_detail(db, review_id, user_id)
     return detail.optimized_code
+
+
+@router.get(
+    "/{review_id}/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Download professional PDF audit report",
+    description="Generates an executive-grade PDF code review report with scorecards, findings table, and complexity diffs."
+)
+async def download_review_pdf(
+    review_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db)
+):
+    user_id = str(current_user["_id"])
+    detail = await ReviewService.get_review_detail(db, review_id, user_id)
+
+    review_dict = {
+        "title": detail.title,
+        "language": detail.language,
+        "line_count": detail.line_count,
+        "created_at": detail.created_at,
+        "scores": detail.scores.model_dump(),
+        "score_explanation": detail.score_explanation,
+        "summary": detail.summary.model_dump(),
+    }
+    findings_list = [f.model_dump() for f in detail.findings]
+    optimized_dict = detail.optimized_code.model_dump() if detail.optimized_code else None
+
+    pdf_buffer = PdfService.generate_review_pdf(review_dict, findings_list, optimized_dict)
+    filename = f"CodeGuardian_Audit_{review_id[:8]}.pdf"
+
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        }
+    )
 
 
 @router.delete(
