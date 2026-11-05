@@ -32,7 +32,10 @@ logger = logging.getLogger("codeguardian.api")
 async def lifespan(app: FastAPI):
     """Application lifespan context manager for startup and shutdown hooks."""
     logger.info("Initializing CodeGuardian AI API...")
-    await connect_to_mongo()
+    try:
+        await connect_to_mongo()
+    except Exception as exc:
+        logger.error(f"Could not connect to configured MongoDB URI: {exc}")
     yield
     logger.info("Shutting down CodeGuardian AI API...")
     await close_mongo_connection()

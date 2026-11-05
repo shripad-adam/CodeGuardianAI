@@ -1,4 +1,6 @@
-"""MongoDB connection management using Motor (asynchronous PyMongo driver) with automatic fallback."""
+"""MongoDB connection management using Motor (asynchronous PyMongo driver).
+Strictly connects to the database URI configured in settings (.env).
+"""
 import logging
 from typing import Optional
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
@@ -10,8 +12,6 @@ logger = logging.getLogger("codeguardian.database")
 class DatabaseManager:
     client: Optional[AsyncIOMotorClient] = None
     db: Optional[AsyncIOMotorDatabase] = None
-    connected_uri: Optional[str] = None
-    is_fallback: bool = False
 
 
 db_manager = DatabaseManager()
@@ -20,70 +20,49 @@ db_manager = DatabaseManager()
 async def get_database() -> AsyncIOMotorDatabase:
     """Dependency / getter for the active MongoDB database."""
     if db_manager.db is None:
-        raise RuntimeError("Database is not connected. Call connect_to_mongo() first.")
+        raise RuntimeError(
+            f"Database is not connected. Could not reach MongoDB at {settings.MONGODB_URI}."
+        )
     return db_manager.db
 
 
-async def _try_connect(uri: str, timeout_ms: int = 5000) -> AsyncIOMotorClient:
-    """Helper to test and establish a connection to a MongoDB URI."""
+async def connect_to_mongo():
+    """Initialize MongoDB connection exclusively using MONGODB_URI from .env and ensure indexes."""
+    target_uri = settings.MONGODB_URI
+    logger.info(f"Connecting to MongoDB at {target_uri}...")
+
     client_kwargs = {
-        "serverSelectionTimeoutMS": timeout_ms,
-        "connectTimeoutMS": timeout_ms,
+        "serverSelectionTimeoutMS": 10000,
+        "connectTimeoutMS": 10000,
     }
-    if "mongodb+srv://" in uri or "ssl=true" in uri.lower() or "tls=true" in uri.lower():
+    if "mongodb+srv://" in target_uri or "ssl=true" in target_uri.lower() or "tls=true" in target_uri.lower():
         try:
             import certifi
             client_kwargs["tlsCAFile"] = certifi.where()
         except ImportError:
             pass
 
-    test_client = AsyncIOMotorClient(uri, **client_kwargs)
-    await test_client.admin.command("ping")
-    return test_client
-
-
-async def connect_to_mongo():
-    """Initialize MongoDB connection with seamless local fallback and ensure collection indexes."""
-    primary_uri = settings.MONGODB_URI
-    local_uri = "mongodb://localhost:27017"
-
-    logger.info(f"Connecting to MongoDB at {primary_uri}...")
     try:
-        client = await _try_connect(primary_uri, timeout_ms=5000)
-        db_manager.client = client
-        db_manager.db = client[settings.MONGODB_DB_NAME]
-        db_manager.connected_uri = primary_uri
-        db_manager.is_fallback = False
-        logger.info(f"Successfully connected to primary MongoDB database '{settings.MONGODB_DB_NAME}'")
-        await _init_db_indexes(db_manager.db)
-        return
-    except Exception as primary_exc:
-        logger.warning(
-            f"Failed to connect to primary MongoDB URI ({primary_uri}): {primary_exc}. "
-            f"(If using MongoDB Atlas, check that your IP is allowed in Network Access)."
+        db_manager.client = AsyncIOMotorClient(target_uri, **client_kwargs)
+        db_manager.db = db_manager.client[settings.MONGODB_DB_NAME]
+
+        # Test connection ping directly to configured target
+        await db_manager.client.admin.command("ping")
+        logger.info(
+            f"✅ Successfully connected to MongoDB database '{settings.MONGODB_DB_NAME}' at {target_uri}"
         )
 
-    # If primary URI is remote (e.g. Atlas), attempt local fallback
-    if "localhost" not in primary_uri and "127.0.0.1" not in primary_uri:
-        logger.info(f"Attempting automatic fallback to local MongoDB at {local_uri}...")
-        try:
-            client = await _try_connect(local_uri, timeout_ms=3000)
-            db_manager.client = client
-            db_manager.db = client[settings.MONGODB_DB_NAME]
-            db_manager.connected_uri = local_uri
-            db_manager.is_fallback = True
-            logger.info(
-                f"✅ Connected to local MongoDB fallback at {local_uri} "
-                f"(database: '{settings.MONGODB_DB_NAME}')"
-            )
-            await _init_db_indexes(db_manager.db)
-            return
-        except Exception as local_exc:
-            logger.error(f"Local MongoDB fallback also failed: {local_exc}")
+        # Initialize required indexes
+        await _init_db_indexes(db_manager.db)
 
-    db_manager.client = None
-    db_manager.db = None
-    logger.error("Could not establish a connection to any MongoDB instance (primary or fallback).")
+    except Exception as exc:
+        db_manager.client = None
+        db_manager.db = None
+        logger.error(
+            f"❌ Failed to connect to MongoDB at {target_uri}: {exc}. "
+            f"Please verify your connection string and network access in .env."
+        )
+        raise exc
 
 
 async def close_mongo_connection():
@@ -93,25 +72,26 @@ async def close_mongo_connection():
         db_manager.client.close()
         db_manager.client = None
         db_manager.db = None
-        db_manager.connected_uri = None
-        db_manager.is_fallback = False
         logger.info("MongoDB connection closed.")
 
 
 async def check_db_health() -> dict:
     """Healthcheck probe for MongoDB connectivity."""
     if not db_manager.client:
-        return {"status": "disconnected", "error": "Client not initialized"}
+        return {
+            "status": "disconnected",
+            "error": f"Not connected to {settings.MONGODB_URI}",
+            "database": settings.MONGODB_DB_NAME,
+        }
     try:
         await db_manager.client.admin.command("ping")
         return {
             "status": "connected",
             "database": settings.MONGODB_DB_NAME,
-            "target": "local_fallback" if db_manager.is_fallback else "primary",
-            "is_fallback": db_manager.is_fallback,
+            "uri": "configured_env_uri",
         }
     except Exception as exc:
-        return {"status": "error", "error": str(exc)}
+        return {"status": "error", "error": str(exc), "database": settings.MONGODB_DB_NAME}
 
 
 async def _init_db_indexes(db: AsyncIOMotorDatabase):
