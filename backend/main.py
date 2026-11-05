@@ -52,6 +52,32 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    # Check if this is a PyMongo or connection error
+    exc_type = type(exc).__name__
+    if "PyMongoError" in exc_type or "ServerSelectionTimeoutError" in exc_type or "AutoReconnect" in exc_type:
+        logger.error(f"MongoDB connection error during {request.method} {request.url.path}: {exc}")
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "detail": "Database service is temporarily unreachable. If using MongoDB Atlas, check that your IP address is whitelisted in Network Access, or ensure local MongoDB is active."
+            }
+        )
+    if isinstance(exc, RuntimeError) and "Database is not connected" in str(exc):
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={
+                "detail": "Database connection is not active. Please ensure MongoDB is running."
+            }
+        )
+    logger.error(f"Unhandled exception during {request.method} {request.url.path}: {exc}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "An unexpected server error occurred."}
+    )
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,

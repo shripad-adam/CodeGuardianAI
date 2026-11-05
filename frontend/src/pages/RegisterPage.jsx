@@ -37,6 +37,12 @@ export const RegisterPage = () => {
     e.preventDefault();
     setError('');
 
+    const cleanUsername = formData.username.trim();
+    if (!/^[a-zA-Z0-9_-]+$/.test(cleanUsername)) {
+      setError('Username can only contain letters, numbers, underscores, and hyphens.');
+      return;
+    }
+
     if (formData.password.length < 8) {
       setError('Password must contain at least 8 characters.');
       return;
@@ -45,7 +51,7 @@ export const RegisterPage = () => {
     setLoading(true);
     try {
       await register({
-        username: formData.username.trim(),
+        username: cleanUsername,
         email: formData.email.trim(),
         password: formData.password,
         full_name: formData.full_name.trim() || undefined,
@@ -110,8 +116,6 @@ export const RegisterPage = () => {
                 value={formData.username}
                 onChange={handleChange}
                 placeholder="alex_dev"
-                pattern="[-a-zA-Z0-9_]+"
-                title="Letters, numbers, underscores, and dashes only"
                 className="w-full pl-10 pr-4 py-2.5 bg-[#0f111a] border border-[#252b3f] rounded-lg text-white placeholder-slate-500 text-sm focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors"
                 required
               />
