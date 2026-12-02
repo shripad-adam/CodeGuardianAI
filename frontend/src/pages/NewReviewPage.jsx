@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { EditorToolbar } from '../components/editor/EditorToolbar';
 import { MonacoCodeEditor } from '../components/editor/MonacoCodeEditor';
 import { STARTER_CODE } from '../utils/starterCode';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const NewReviewPage = () => {
   const { user } = useAuth();
@@ -81,8 +82,7 @@ export const NewReviewPage = () => {
     } catch (err) {
       clearTimeout(stepTimer1);
       clearTimeout(stepTimer2);
-      const msg = err.response?.data?.detail || 'Code review submission failed. Please try again.';
-      setError(msg);
+      setError(getFriendlyErrorMessage(err, 'We could not complete the code analysis. Please verify your code and try again.'));
       setIsAnalyzing(false);
     }
   };

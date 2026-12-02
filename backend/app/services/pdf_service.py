@@ -323,3 +323,273 @@ class PdfService:
         doc.build(story)
         buffer.seek(0)
         return buffer
+
+    @classmethod
+    def generate_repo_pdf(cls, analysis: dict) -> io.BytesIO:
+        """Build an executive PDF audit report for a full GitHub repository scan."""
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=letter,
+            rightMargin=36,
+            leftMargin=36,
+            topMargin=36,
+            bottomMargin=36,
+        )
+
+        styles = getSampleStyleSheet()
+        title_style = ParagraphStyle(
+            "RepoDocTitle",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=20,
+            leading=24,
+            textColor=colors.HexColor("#0F172A"),
+        )
+        subtitle_style = ParagraphStyle(
+            "RepoDocSubtitle",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#64748B"),
+        )
+        section_heading = ParagraphStyle(
+            "RepoSectionHeading",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=12.5,
+            leading=16,
+            textColor=colors.HexColor("#0F172A"),
+            spaceBefore=12,
+            spaceAfter=6,
+        )
+        body_style = ParagraphStyle(
+            "RepoBodyDark",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=9,
+            leading=13,
+            textColor=colors.HexColor("#334155"),
+        )
+        code_style = ParagraphStyle(
+            "RepoCodeBlock",
+            parent=styles["Normal"],
+            fontName="Courier",
+            fontSize=7.5,
+            leading=10.5,
+            textColor=colors.HexColor("#0F172A"),
+            backColor=colors.HexColor("#F8FAFC"),
+        )
+        disclaimer_style = ParagraphStyle(
+            "RepoDisclaimer",
+            parent=styles["Normal"],
+            fontName="Helvetica-Oblique",
+            fontSize=8,
+            leading=11,
+            textColor=colors.HexColor("#94A3B8"),
+        )
+
+        story = []
+
+        repo_name = xml_escape(analysis.get("repo_full_name", "GitHub Repository"))
+        branch = xml_escape(analysis.get("branch", "main"))
+        commit_sha = xml_escape((analysis.get("commit_sha") or "")[:7] or "HEAD")
+        project_type = xml_escape((analysis.get("project_type") or "generic").upper())
+        frameworks = analysis.get("detected_frameworks") or []
+        fw_label = xml_escape(", ".join(frameworks)) if frameworks else project_type
+
+        created_at_val = analysis.get("created_at")
+        date_str = (
+            created_at_val.strftime("%Y-%m-%d %H:%M UTC")
+            if isinstance(created_at_val, datetime)
+            else str(created_at_val)[:19]
+        )
+
+        header_data = [
+            [
+                Paragraph("<b>CodeGuardian AI</b> — GitHub Repository Security &amp; Quality Audit", subtitle_style),
+                Paragraph(f"<b>Generated:</b> {date_str}", ParagraphStyle("RepoRightDate", parent=subtitle_style, alignment=2)),
+            ],
+            [
+                Paragraph(repo_name, title_style),
+                Paragraph(
+                    f"<b>Branch:</b> {branch} ({commit_sha})<br/>"
+                    f"<b>Project Type:</b> {project_type} | <b>Stack:</b> {fw_label}",
+                    ParagraphStyle("RepoRightMeta", parent=subtitle_style, alignment=2),
+                ),
+            ],
+        ]
+        header_table = Table(header_data, colWidths=[4.1 * inch, 3.4 * inch])
+        header_table.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ("TOPPADDING", (0, 0), (-1, -1), 2),
+        ]))
+        story.append(header_table)
+        story.append(HRFlowable(width="100%", thickness=1.5, color=colors.HexColor("#0284C7"), spaceAfter=12, spaceBefore=6))
+
+        scores = analysis.get("scores", {})
+        overall_score = scores.get("overall", 100)
+        score_color = colors.HexColor("#10B981") if overall_score >= 80 else (
+            colors.HexColor("#F59E0B") if overall_score >= 50 else colors.HexColor("#EF4444")
+        )
+        summary = analysis.get("summary", {})
+        metrics = analysis.get("metrics", {})
+
+        scorecard_data = [
+            [
+                Paragraph(
+                    f"<font size=30 color='{score_color.hexval()}'><b>{overall_score}</b></font>"
+                    f"<font size=13 color='#64748B'>/100</font><br/><b>Repository Score</b>",
+                    body_style,
+                ),
+                Paragraph(
+                    f"<b>Correctness:</b> {scores.get('correctness', 100)}/100<br/>"
+                    f"<b>Security:</b> {scores.get('security', 100)}/100<br/>"
+                    f"<b>Performance:</b> {scores.get('performance', 100)}/100",
+                    body_style,
+                ),
+                Paragraph(
+                    f"<b>Maintainability:</b> {scores.get('maintainability', 100)}/100<br/>"
+                    f"<b>Readability:</b> {scores.get('readability', 100)}/100<br/>"
+                    f"<b>Files Scanned:</b> {analysis.get('files_scanned', 0)} ({analysis.get('total_lines', 0)} lines)",
+                    body_style,
+                ),
+            ]
+        ]
+        score_table = Table(scorecard_data, colWidths=[2.4 * inch, 2.5 * inch, 2.6 * inch])
+        score_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F8FAFC")),
+            ("BOX", (0, 0), (-1, -1), 1, colors.HexColor("#E2E8F0")),
+            ("INNERGRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#E2E8F0")),
+            ("TOPPADDING", (0, 0), (-1, -1), 10),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 10),
+            ("LEFTPADDING", (0, 0), (-1, -1), 10),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+        ]))
+        story.append(score_table)
+        story.append(Spacer(1, 8))
+
+        metrics_data = [
+            [
+                Paragraph(f"<b>Critical:</b> {summary.get('critical_count', 0)}", body_style),
+                Paragraph(f"<b>Warnings:</b> {summary.get('warning_count', 0)}", body_style),
+                Paragraph(f"<b>Avg CC:</b> {metrics.get('cyclomatic_complexity_avg', 1)}", body_style),
+                Paragraph(f"<b>Peak CC:</b> {metrics.get('max_cyclomatic_complexity', 1)}", body_style),
+                Paragraph(f"<b>Duplication:</b> {metrics.get('duplication_percentage', 0)}%", body_style),
+            ]
+        ]
+        metrics_table = Table(metrics_data, colWidths=[1.5 * inch] * 5)
+        metrics_table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
+            ("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+            ("LEFTPADDING", (0, 0), (-1, -1), 8),
+        ]))
+        story.append(metrics_table)
+        story.append(Spacer(1, 10))
+
+        exec_summary = analysis.get("executive_summary") or analysis.get("score_explanation", "")
+        if exec_summary:
+            story.append(Paragraph("Executive Summary", section_heading))
+            story.append(Paragraph(xml_escape(exec_summary), body_style))
+
+        recommendations = analysis.get("recommendations") or []
+        if recommendations:
+            story.append(Paragraph("Prioritized Actionable Recommendations", section_heading))
+            for rec in recommendations[:6]:
+                story.append(
+                    Paragraph(
+                        f"<b>[{xml_escape(str(rec.get('priority', 'P2')))}] {xml_escape(str(rec.get('title', '')))}:</b> "
+                        f"{xml_escape(str(rec.get('description', '')))}",
+                        body_style,
+                    )
+                )
+                story.append(Spacer(1, 3))
+
+        # File-wise quality table
+        files = analysis.get("files") or []
+        if files:
+            story.append(Paragraph("File-Wise Quality Overview", section_heading))
+            rows = [[
+                Paragraph("<b>File Path</b>", body_style),
+                Paragraph("<b>Stack</b>", body_style),
+                Paragraph("<b>Lines</b>", body_style),
+                Paragraph("<b>Issues</b>", body_style),
+                Paragraph("<b>Score</b>", body_style),
+            ]]
+            for f in files[:40]:
+                f_score = (f.get("scores") or {}).get("overall", 100)
+                f_issues = (f.get("summary") or {}).get("total_issues", 0)
+                rows.append([
+                    Paragraph(xml_escape(f.get("file_path", "")), body_style),
+                    Paragraph(xml_escape(str(f.get("project_type", "")).upper()), body_style),
+                    Paragraph(str(f.get("line_count", 0)), body_style),
+                    Paragraph(str(f_issues), body_style),
+                    Paragraph(f"<b>{f_score}/100</b>", body_style),
+                ])
+            files_table = Table(rows, colWidths=[3.7 * inch, 1.0 * inch, 0.8 * inch, 0.9 * inch, 1.1 * inch])
+            files_table.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E2E8F0")),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("LEFTPADDING", (0, 0), (-1, -1), 6),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ]))
+            story.append(files_table)
+
+        # Detailed prioritized findings
+        findings = analysis.get("all_findings") or []
+        story.append(Paragraph("Prioritized Repository Findings", section_heading))
+        if not findings:
+            story.append(Paragraph("No syntax, security, or quality issues were detected across scanned files.", body_style))
+        else:
+            for idx, finding in enumerate(findings[:50], 1):
+                sev = finding.get("severity", "minor").lower()
+                sev_color = {
+                    "critical": "#DC2626",
+                    "major": "#EA580C",
+                    "minor": "#D97706",
+                    "info": "#2563EB",
+                }.get(sev, "#64748B")
+
+                file_ref = xml_escape(finding.get("file_path") or finding.get("file_name") or "repo")
+                line_num = finding.get("line_start") or "N/A"
+                category = xml_escape(finding.get("category", "General").title())
+                safe_title = xml_escape(finding.get("title", "Issue"))
+
+                item_header = [[
+                    Paragraph(f"<b>#{idx} {safe_title}</b>", ParagraphStyle("RepoItemH", parent=body_style, fontName="Helvetica-Bold", fontSize=9.5, textColor=colors.HexColor("#0F172A"))),
+                    Paragraph(f"<font color='{sev_color}'><b>[{sev.upper()}]</b></font> | {file_ref}:{line_num} | {category}", ParagraphStyle("RepoItemMeta", parent=subtitle_style, alignment=2)),
+                ]]
+                item_table = Table(item_header, colWidths=[4.3 * inch, 3.2 * inch])
+                item_table.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+
+                desc_text = (
+                    f"<b>Description:</b> {xml_escape(finding.get('description', ''))}<br/>"
+                    f"<b>Impact:</b> {xml_escape(finding.get('why_it_matters', ''))}<br/>"
+                    f"<b>Recommended Fix:</b> {xml_escape(finding.get('suggested_fix', ''))}"
+                )
+                card_elements = [item_table, Spacer(1, 2), Paragraph(desc_text, body_style)]
+                snippet = finding.get("code_snippet")
+                if snippet:
+                    card_elements.append(Spacer(1, 2))
+                    card_elements.append(Paragraph(f"<b>Code:</b> <code>{xml_escape(snippet[:260])}</code>", code_style))
+                card_elements.append(Spacer(1, 6))
+                story.append(KeepTogether(card_elements))
+
+        story.append(Spacer(1, 12))
+        story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#CBD5E1"), spaceAfter=6, spaceBefore=4))
+        story.append(Paragraph(
+            "Report generated by CodeGuardian AI. Static analyzers and Gemini AI combine deterministic inspection with semantic guidance.",
+            disclaimer_style,
+        ))
+
+        doc.build(story)
+        buffer.seek(0)
+        return buffer

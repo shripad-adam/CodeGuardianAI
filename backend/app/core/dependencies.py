@@ -23,15 +23,15 @@ async def get_current_user(
     payload = decode_access_token(token)
     user_id = payload.get("sub")
     if not user_id:
-        raise AuthenticationException("Token payload missing subject identifier")
+        raise AuthenticationException("Your session credentials are incomplete. Please sign in again.")
     
     try:
         obj_id = ObjectId(user_id)
     except Exception:
-        raise AuthenticationException("Invalid user identifier in token")
+        raise AuthenticationException("Your session credentials are invalid. Please sign in again.")
         
     user = await db.users.find_one({"_id": obj_id})
     if not user:
-        raise AuthenticationException("User account associated with token was not found")
+        raise AuthenticationException("Your account session could not be verified. Please sign in again.")
         
     return user

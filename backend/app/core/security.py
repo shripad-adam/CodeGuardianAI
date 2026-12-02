@@ -63,9 +63,9 @@ def decode_access_token(token: str) -> Dict[str, Any]:
         )
         return payload
     except jwt.ExpiredSignatureError:
-        raise AuthenticationException("Access token has expired. Please log in again.")
+        raise AuthenticationException("Your session has expired. Please sign in again to continue.")
     except jwt.InvalidTokenError:
-        raise AuthenticationException("Invalid authentication token.")
+        raise AuthenticationException("Your authentication token is invalid. Please sign in again.")
 
 
 def _get_fernet() -> Fernet:
@@ -89,7 +89,7 @@ def decrypt_secret(ciphertext: str) -> str:
     try:
         return _get_fernet().decrypt(ciphertext.encode("utf-8")).decode("utf-8")
     except InvalidToken:
-        raise AuthenticationException("Stored integration credentials could not be decrypted. Please reconnect.")
+        raise AuthenticationException("Your stored GitHub credentials could not be verified. Please reconnect your GitHub account.")
 
 
 def create_oauth_state_token(user_id: str) -> str:
@@ -104,4 +104,4 @@ def verify_oauth_state_token(state: str, expected_user_id: str) -> None:
     """Verify the signed OAuth state token matches the authenticated user."""
     payload = decode_access_token(state)
     if payload.get("purpose") != "github_oauth_state" or payload.get("sub") != expected_user_id:
-        raise AuthenticationException("Invalid or mismatched OAuth state parameter.")
+        raise AuthenticationException("The GitHub authorization state could not be verified. Please restart the connection flow.")

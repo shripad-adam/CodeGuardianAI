@@ -3,7 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bot,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   Cpu,
+  Download,
   FileCode,
   Filter,
   FolderTree,
@@ -11,9 +16,13 @@ import {
   GitCommit,
   GitCompare,
   ShieldCheck,
+  Sparkles,
   Trash2,
+  AlertCircle,
 } from 'lucide-react';
 import { githubApi } from '../api/githubApi';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { buildRepoImprovementPrompt } from '../utils/repoPromptBuilder';
 import { ScoreGauge } from '../components/common/ScoreGauge';
 import { Badge } from '../components/common/Badge';
 import { FindingCard } from '../components/review/FindingCard';
@@ -25,6 +34,10 @@ export const RepoAnalysisDetailPage = () => {
 
   const [analysis, setAnalysis] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState('');
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [showPromptBody, setShowPromptBody] = useState(true);
   const [activeTab, setActiveTab] = useState('findings'); // findings | files | structure
   const [severityFilter, setSeverityFilter] = useState('all');
   const [fileFilter, setFileFilter] = useState('all');
@@ -49,13 +62,26 @@ export const RepoAnalysisDetailPage = () => {
     load();
   }, [id, navigate]);
 
+  const handleDownloadPdf = async () => {
+    if (!analysis) return;
+    setDownloadingPdf(true);
+    setPdfError('');
+    try {
+      await githubApi.downloadAnalysisPdf(id, analysis.repo_name || 'Repository');
+    } catch (err) {
+      setPdfError(getFriendlyErrorMessage(err, 'Unable to generate the PDF report at this time. Please try again.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   const handleDelete = async () => {
-    if (!window.confirm('Delete this repository analysis?')) return;
+    if (!window.confirm('Are you sure you want to delete this repository analysis?')) return;
     try {
       await githubApi.deleteAnalysis(id);
       navigate('/github');
-    } catch {
-      // Ignore
+    } catch (err) {
+      setPdfError(getFriendlyErrorMessage(err, 'Unable to delete this repository analysis.'));
     }
   };
 
@@ -73,6 +99,25 @@ export const RepoAnalysisDetailPage = () => {
   const scores = analysis.scores || {};
   const summary = analysis.summary || {};
   const allFindings = analysis.all_findings || [];
+  const improvementPrompt = buildRepoImprovementPrompt(analysis);
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(improvementPrompt);
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    } catch {
+      // Fallback copy if clipboard permission blocked
+      const el = document.createElement('textarea');
+      el.value = improvementPrompt;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      el.remove();
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    }
+  };
 
   const filteredFindings = allFindings.filter((f) => {
     const matchesSev = severityFilter === 'all' || f.severity.toLowerCase() === severityFilter;
@@ -123,10 +168,19 @@ export const RepoAnalysisDetailPage = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-cyan-500/30 text-cyan-400 text-xs font-medium shadow-md shadow-cyan-500/10 transition-colors disabled:opacity-50 min-h-[38px]"
+          >
+            <Download className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">{downloadingPdf ? 'Generating PDF...' : 'Download PDF Report'}</span>
+          </button>
           <Link
             to={`/github/compare?repo=${encodeURIComponent(analysis.repo_full_name)}`}
-            className="flex items-center gap-1.5 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-purple-500/30 text-purple-300 text-xs font-medium"
+            className="flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-purple-500/30 text-purple-300 text-xs font-medium min-h-[38px]"
           >
             <GitCompare className="w-3.5 h-3.5" />
             <span>Compare Commits</span>
@@ -134,12 +188,66 @@ export const RepoAnalysisDetailPage = () => {
           <button
             type="button"
             onClick={handleDelete}
-            className="p-2 rounded-lg bg-[#141724] hover:bg-rose-500/10 border border-[#23283b] hover:border-rose-500/30 text-slate-400 hover:text-rose-400"
+            className="p-2 rounded-lg bg-[#141724] hover:bg-rose-500/10 border border-[#23283b] hover:border-rose-500/30 text-slate-400 hover:text-rose-400 min-h-[38px] min-w-[38px] flex items-center justify-center"
             title="Delete repository analysis"
+            aria-label="Delete repository analysis"
           >
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
+      </div>
+
+      {pdfError && (
+        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-center gap-2 text-rose-400 text-xs">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <span>{pdfError}</span>
+        </div>
+      )}
+
+      {/* AI Improvement Prompt Generator (Top of Review) */}
+      <div className="bg-[#141724] border border-purple-500/30 rounded-2xl overflow-hidden shadow-xl">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#202538] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-purple-500/10 via-[#141724] to-cyan-500/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 flex-shrink-0">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-xs sm:text-sm font-bold text-white tracking-tight">
+                AI Improvement Prompt for {analysis.repo_name}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                Ready-to-paste remediation prompt generated from this repository&apos;s findings, metrics, and recommendations
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <button
+              type="button"
+              onClick={handleCopyPrompt}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-xs font-medium transition-colors min-h-[34px]"
+            >
+              {copiedPrompt ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedPrompt ? 'Copied Prompt' : 'Copy Prompt'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowPromptBody(!showPromptBody)}
+              className="p-1.5 rounded-lg bg-[#0f111a] border border-[#252b3f] text-slate-400 hover:text-white transition-colors min-h-[34px] min-w-[34px] flex items-center justify-center"
+              aria-label={showPromptBody ? 'Collapse improvement prompt' : 'Expand improvement prompt'}
+            >
+              {showPromptBody ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {showPromptBody && (
+          <div className="p-4 sm:p-5">
+            <pre className="p-3.5 bg-[#0b0d14] border border-[#202538] rounded-xl text-slate-200 font-mono text-[11px] sm:text-xs whitespace-pre-wrap break-words max-h-64 overflow-y-auto leading-relaxed">
+              {improvementPrompt}
+            </pre>
+          </div>
+        )}
       </div>
 
       {/* Executive Summary Banner */}

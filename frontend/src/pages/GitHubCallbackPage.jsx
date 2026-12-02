@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, GitBranch } from 'lucide-react';
 import { githubApi } from '../api/githubApi';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const GitHubCallbackPage = () => {
   const [searchParams] = useSearchParams();
@@ -28,8 +29,7 @@ export const GitHubCallbackPage = () => {
         await githubApi.completeCallback(code, state);
         navigate('/github', { replace: true });
       } catch (err) {
-        const msg = err.response?.data?.detail || 'Failed to complete GitHub OAuth sign-in.';
-        setError(msg);
+        setError(getFriendlyErrorMessage(err, 'Unable to complete GitHub OAuth sign-in. Please try connecting again.'));
       }
     };
 

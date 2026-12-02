@@ -237,7 +237,7 @@ class GitHubService:
         gh = (user_doc or {}).get("github") or {}
         encrypted = gh.get("encrypted_access_token")
         if not encrypted:
-            raise AuthenticationException("GitHub account is not connected. Please connect your GitHub account first.")
+            raise AuthenticationException("No GitHub account is currently linked. Please connect your GitHub account to continue.")
         return decrypt_secret(encrypted)
 
     @classmethod
@@ -252,13 +252,13 @@ class GitHubService:
         async with httpx.AsyncClient(timeout=20.0) as client:
             res = await client.get(url, headers=headers, params=params)
             if res.status_code == 401:
-                raise AuthenticationException("GitHub token is invalid or expired. Please reconnect GitHub.")
+                raise AuthenticationException("Your GitHub authorization has expired or been revoked. Please reconnect your GitHub account.")
             if res.status_code == 403:
-                raise ExternalServiceException("GitHub API", "Access forbidden or GitHub API rate limit exceeded.")
+                raise ExternalServiceException("GitHub API", "Access was denied or the GitHub API rate limit was reached. Please verify repository permissions or try again shortly.")
             if res.status_code == 404:
-                raise ValidationException(f"GitHub resource not found ({endpoint}). Verify repository access.")
+                raise ValidationException("The requested GitHub repository or branch could not be found. Please confirm it exists and that your account has access.")
             if res.status_code >= 400:
-                raise ExternalServiceException("GitHub API", f"GitHub returned status {res.status_code}.")
+                raise ExternalServiceException("GitHub API", f"Unable to communicate with GitHub at the moment (HTTP {res.status_code}). Please try again shortly.")
             return res.json()
 
     @classmethod

@@ -8,9 +8,9 @@
 [![Google Gemini](https://img.shields.io/badge/Google_Gemini-1.5_Flash-4285F4.svg?style=flat&logo=google&logoColor=white)](https://aistudio.google.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Motor_Async-47A248.svg?style=flat&logo=mongodb&logoColor=white)](https://www.mongodb.com)
 [![ReportLab](https://img.shields.io/badge/PDF_Engine-ReportLab-D32F2F.svg?style=flat)](https://www.reportlab.com)
-[![Tests](https://img.shields.io/badge/Tests-20_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
+[![Tests](https://img.shields.io/badge/Tests-28_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
 
-> An enterprise-grade, AI-driven code review & repository auditing platform combining **deterministic AST/compiler static analyzers** (Ruff, Pylint, Bandit, ESLint + React/Hooks, `javac`, `gcc`/`g++`, plus optional PMD, SpotBugs, Cppcheck, and Clang-Tidy adapters), **cyclomatic complexity & duplicate code metrics**, **GitHub repository analysis & commit comparison**, and **Google Gemini AI reasoning** to detect logic bugs, security vulnerabilities (OWASP/CWE), calculate explainable 0–100 quality scorecards, and generate refactored diffs and PDF audit reports.
+> An enterprise-grade, AI-driven code review & repository auditing platform combining **deterministic AST/compiler static analyzers** (Ruff, Pylint, Bandit, ESLint + React/Hooks, `javac`, `gcc`/`g++`, plus optional PMD, SpotBugs, Cppcheck, and Clang-Tidy adapters), **cyclomatic complexity & duplicate code metrics**, **GitHub repository analysis & commit comparison**, and **Google Gemini AI reasoning** to detect logic bugs, security vulnerabilities (OWASP/CWE), calculate explainable 0–100 quality scorecards, generate actionable AI remediation prompts, and export PDF audit reports.
 
 ### Supported Project Types (Auto-Detected & Selectable)
 1. **Java** (`javac -Xlint:all`, PMD/SpotBugs adapters, Java security & bug rules)
@@ -21,6 +21,12 @@
 6. **C** (`gcc -fsyntax-only -Wall -Wextra`, Cppcheck/Clang-Tidy adapters, buffer/format/heap checks)
 7. **C++** (`g++ -std=c++17 -fsyntax-only -Wall -Wextra`, Cppcheck/Clang-Tidy adapters, RAII checks)
 8. **MERN Stack** (Cross-stack MongoDB/Mongoose + Express.js + React.js + Node.js analyzer)
+
+### Key Platform Capabilities
+- **AI Improvement Prompt Generator:** Automatically generates a structured, copy-ready remediation prompt at the top of every GitHub repository audit from its pillar scores, complexity/duplication metrics, prioritized recommendations, and top file-wise findings.
+- **Unified Tabbed Review History (`/history`):** Central audit log combining **Code Snippet Reviews** and **Recent Repository Scan History** (`?tab=github`) with search, pagination, commit comparison shortcuts, and PDF exports.
+- **Downloadable PDF Audit Reports:** Vector ReportLab PDF exports for both snippet reviews (`/api/v1/reviews/{id}/pdf`) and full GitHub repository analyses (`/api/v1/github/analyses/{id}/pdf`).
+- **Responsive & Safe UX:** Mobile/tablet drawer navigation, adaptive Monaco code/diff editors, user-friendly error formatting, and Sign Out confirmation modal.
 
 ---
 
@@ -221,7 +227,7 @@ npm run dev
 ```powershell
 .\backend\venv\Scripts\pytest -v backend\tests
 ```
-**Test Results:** **20 passed in 100% test pass rate.**
+**Test Results:** **28 passed (100% test pass rate).**
 
 ---
 
@@ -253,6 +259,8 @@ npm run dev
 | `POST` | `/api/v1/github/analyze` | User | Multi-file repository scan (static, metrics, AI & scoring) |
 | `GET` | `/api/v1/github/analyses` | User | Paginated repository scan history |
 | `GET` | `/api/v1/github/analyses/{id}` | User | Detailed file-wise & repository-level scan report |
+| `GET` | `/api/v1/github/analyses/{id}/pdf` | User | Stream downloadable ReportLab PDF repository audit report |
+| `DELETE` | `/api/v1/github/analyses/{id}` | User | Delete a saved repository scan report |
 | `GET` | `/api/v1/github/compare` | User | Compare two commit analyses (score deltas & issue diffs) |
 | `GET` | `/api/v1/health` | Public | Healthcheck probing MongoDB connectivity |
 
@@ -285,32 +293,36 @@ To help you ace your final-year Computer Science engineering project defense:
 CodeGuardianAI/
 ├── backend/
 │   ├── app/
-│   │   ├── config.py                 # Pydantic BaseSettings
-│   │   ├── core/                     # Database, Security, Rate Limiter
-│   │   ├── models/                   # MongoDB Pydantic Document Models
-│   │   ├── schemas/                  # Request & Response DTOs
+│   │   ├── config.py                 # Pydantic BaseSettings & guardrails
+│   │   ├── core/                     # Database, Security, Dependencies, Exceptions, Rate Limiter
+│   │   ├── models/                   # MongoDB Document Models (user, review, finding, optimized_code, github_analysis)
+│   │   ├── schemas/                  # Request & Response DTOs (auth, user, review, finding, analytics, github)
 │   │   ├── services/                 # Business logic
 │   │   │   ├── ai_service.py         # Google Gemini integration
-│   │   │   ├── review_service.py     # Pipeline orchestrator
-│   │   │   ├── scoring_service.py    # 0-100 explainable scoring
-│   │   │   ├── pdf_service.py        # ReportLab PDF generator
-│   │   │   └── static_analysis/      # Multi-language linters (Ruff, Node, AST)
-│   │   └── routers/                  # REST controllers (auth, reviews, analytics)
+│   │   │   ├── github_service.py     # Encrypted OAuth/PAT & GitHub REST client
+│   │   │   ├── repo_scan_service.py  # Safe multi-file repository scan & commit comparison
+│   │   │   ├── review_service.py     # Code snippet pipeline orchestrator
+│   │   │   ├── scoring_service.py    # 0-100 explainable 5-pillar scoring
+│   │   │   ├── pdf_service.py        # ReportLab PDF generator (snippet & repo audits)
+│   │   │   └── static_analysis/      # 8 project-type analyzers, project_detector, metrics_analyzer
+│   │   └── routers/                  # REST controllers (auth, users, reviews, analytics, github)
+│   ├── tools/eslint/                 # Local ESLint & React/Hooks runner config
 │   ├── main.py                       # ASGI Entrypoint
 │   ├── requirements.txt              # Dependencies
-│   └── tests/                        # 20 Automated Pytest Cases
+│   └── tests/                        # 28 Automated Pytest Cases
 │
 ├── frontend/
 │   ├── src/
-│   │   ├── api/                      # Axios client & endpoints
+│   │   ├── api/                      # Axios client & endpoints (auth, users, reviews, analytics, github)
 │   │   ├── components/
 │   │   │   ├── common/               # ScoreGauge, StatCard, Badge
 │   │   │   ├── editor/               # Monaco Editor, Diff Viewer, Toolbar
-│   │   │   ├── layout/               # Sidebar, Topbar, AppLayout
-│   │   │   └── review/               # FindingCard, filters
+│   │   │   ├── layout/               # Sidebar (with Sign Out confirmation), Topbar, AppLayout
+│   │   │   └── review/               # FindingCard, MetricsAndRecommendations
 │   │   ├── context/                  # AuthContext
-│   │   ├── pages/                    # Dashboard, NewReview, ReviewDetail, History, Profile, Auth
-│   │   └── utils/                    # Starter code benchmark templates
+│   │   ├── pages/                    # Dashboard, NewReview, ReviewDetail, GitHubRepos, GitHubCallback,
+│   │   │                             # RepoAnalysisDetail, RepoCompare, History, Profile, Login, Register
+│   │   └── utils/                    # starterCode, errorMessages, repoPromptBuilder
 │   ├── package.json
 │   ├── tailwind.config.js
 │   └── vite.config.js

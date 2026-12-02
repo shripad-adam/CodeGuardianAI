@@ -1,6 +1,8 @@
 """GitHub integration and multi-file repository code review endpoints."""
 from typing import List, Optional
+import re
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.responses import StreamingResponse
 from motor.motor_asyncio import AsyncIOMotorDatabase
 
 from app.core.dependencies import get_current_user, get_db
@@ -19,6 +21,7 @@ from app.schemas.github_schemas import (
     RepoCommitComparisonResponse,
 )
 from app.services.github_service import GitHubService
+from app.services.pdf_service import PdfService
 from app.services.repo_scan_service import RepoScanService
 
 router = APIRouter(prefix="/github", tags=["GitHub Integration"])
@@ -215,6 +218,31 @@ async def get_repo_analysis_detail(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     return await RepoScanService.get_analysis_detail(db, analysis_id, str(current_user["_id"]))
+
+
+@router.get(
+    "/analyses/{analysis_id}/pdf",
+    status_code=status.HTTP_200_OK,
+    summary="Download PDF report for a GitHub repository analysis",
+)
+async def download_repo_analysis_pdf(
+    analysis_id: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_db),
+):
+    detail = await RepoScanService.get_analysis_detail(db, analysis_id, str(current_user["_id"]))
+    pdf_buffer = PdfService.generate_repo_pdf(detail.model_dump())
+    safe_repo = re.sub(r"[^A-Za-z0-9._-]+", "_", detail.repo_name or "Repository")
+    sha_short = (detail.commit_sha or "HEAD")[:7]
+    filename = f"CodeGuardian_Repo_{safe_repo}_{sha_short}.pdf"
+
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
 
 
 @router.delete(

@@ -27,6 +27,7 @@ import { useAuth } from '../context/AuthContext';
 import { analyticsApi } from '../api/analyticsApi';
 import { StatCard } from '../components/common/StatCard';
 import { Badge } from '../components/common/Badge';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const DashboardPage = () => {
   const { user } = useAuth();
@@ -44,7 +45,7 @@ export const DashboardPage = () => {
       setMetrics(data);
     } catch (err) {
       console.error('Failed to load dashboard metrics:', err);
-      setError('Could not load dashboard metrics.');
+      setError(getFriendlyErrorMessage(err, 'Unable to load dashboard analytics right now. Please refresh in a moment.'));
     } finally {
       setLoading(false);
     }

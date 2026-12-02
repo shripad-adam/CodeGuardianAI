@@ -14,6 +14,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { authApi } from '../api/authApi';
 import { reviewApi } from '../api/reviewApi';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const ProfilePage = () => {
   const { user, updateProfile } = useAuth();
@@ -63,7 +64,7 @@ export const ProfilePage = () => {
       const res = await reviewApi.deleteAllReviews();
       setClearMsg({ type: 'success', text: res.message || 'All reviews successfully deleted.' });
     } catch (err) {
-      setClearMsg({ type: 'error', text: 'Failed to delete reviews.' });
+      setClearMsg({ type: 'error', text: getFriendlyErrorMessage(err, 'Unable to delete your review history right now. Please try again.') });
     } finally {
       setClearingData(false);
     }
@@ -86,7 +87,7 @@ export const ProfilePage = () => {
       });
       setProfileMsg({ type: 'success', text: 'Profile preferences updated successfully.' });
     } catch (err) {
-      setProfileMsg({ type: 'error', text: 'Failed to update profile.' });
+      setProfileMsg({ type: 'error', text: getFriendlyErrorMessage(err, 'Unable to save your preferences right now. Please try again.') });
     } finally {
       setProfileLoading(false);
     }
@@ -117,8 +118,7 @@ export const ProfilePage = () => {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Current password was incorrect.';
-      setPasswordMsg({ type: 'error', text: msg });
+      setPasswordMsg({ type: 'error', text: getFriendlyErrorMessage(err, 'Unable to update your password. Please verify your current password and try again.') });
     } finally {
       setPasswordLoading(false);
     }

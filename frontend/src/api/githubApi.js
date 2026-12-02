@@ -73,4 +73,19 @@ export const githubApi = {
     });
     return response.data;
   },
+
+  downloadAnalysisPdf: async (analysisId, repoName = 'Repository') => {
+    const response = await axiosClient.get(`/github/analyses/${analysisId}/pdf`, {
+      responseType: 'blob',
+    });
+    const safeName = repoName.replace(/[^a-zA-Z0-9._-]+/g, '_');
+    const url = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `CodeGuardian_Repo_${safeName}_${analysisId.substring(0, 8)}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  },
 };

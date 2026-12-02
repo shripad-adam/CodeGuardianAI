@@ -166,7 +166,14 @@ def test_github_pat_connect_repo_scan_and_commit_comparison(client, mock_db):
     assert cmp_data["score_deltas"]["overall"] > 0
     assert len(cmp_data["resolved_issues"]) >= 2
 
-    # 5. List analyses & Disconnect GitHub
+    # 5. Download PDF Report for Repository Analysis
+    pdf_res = client.get(f"/api/v1/github/analyses/{analysis2_id}/pdf", headers=headers)
+    assert pdf_res.status_code == 200
+    assert pdf_res.headers["content-type"] == "application/pdf"
+    assert "attachment" in pdf_res.headers["content-disposition"]
+    assert pdf_res.content.startswith(b"%PDF-")
+
+    # 6. List analyses & Disconnect GitHub
     list_res = client.get("/api/v1/github/analyses", headers=headers)
     assert list_res.status_code == 200
     assert list_res.json()["total"] == 2

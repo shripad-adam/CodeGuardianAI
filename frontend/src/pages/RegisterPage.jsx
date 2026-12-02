@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, Lock, Mail, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -58,8 +59,7 @@ export const RegisterPage = () => {
       });
       navigate('/dashboard');
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Registration failed. Please check your information.';
-      setError(msg);
+      setError(getFriendlyErrorMessage(err, 'We could not complete your registration. Please review your details and try again.'));
     } finally {
       setLoading(false);
     }

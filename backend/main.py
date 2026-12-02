@@ -53,7 +53,16 @@ app = FastAPI(
 
 # Attach rate limiter to app state
 app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={
+            "detail": "You have reached the temporary request rate limit. Please wait a moment and try again."
+        },
+    )
 
 
 @app.exception_handler(Exception)
@@ -65,20 +74,20 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
-                "detail": "Database service is temporarily unreachable. If using MongoDB Atlas, check that your IP address is whitelisted in Network Access, or ensure local MongoDB is active."
+                "detail": "Database service is temporarily unreachable. Please verify your MongoDB connection and try again shortly."
             }
         )
     if isinstance(exc, RuntimeError) and "Database is not connected" in str(exc):
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             content={
-                "detail": "Database connection is not active. Please ensure MongoDB is running."
+                "detail": "The database service is currently unavailable. Please try again in a few moments."
             }
         )
     logger.error(f"Unhandled exception during {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={"detail": "An unexpected server error occurred."}
+        content={"detail": "We encountered an unexpected server issue while processing your request. Please try again shortly."}
     )
 
 # Configure CORS

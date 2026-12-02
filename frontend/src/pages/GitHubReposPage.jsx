@@ -13,13 +13,13 @@ import {
   AlertCircle,
   Unplug,
   KeyRound,
-  GitCommit,
   GitCompare,
-  ExternalLink,
   RefreshCw,
+  History,
 } from 'lucide-react';
 import { githubApi } from '../api/githubApi';
 import { Badge } from '../components/common/Badge';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const GitHubReposPage = () => {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ export const GitHubReposPage = () => {
   const [loadingDetails, setLoadingDetails] = useState(false);
 
   const [analyzing, setAnalyzing] = useState(false);
-  const [recentAnalyses, setRecentAnalyses] = useState([]);
+  const [recentAnalysesCount, setRecentAnalysesCount] = useState(0);
 
   const loadInitialData = async () => {
     setLoadingStatus(true);
@@ -55,7 +55,7 @@ export const GitHubReposPage = () => {
         await fetchRecentAnalyses();
       }
     } catch (err) {
-      setError('Failed to check GitHub connection status.');
+      setError(getFriendlyErrorMessage(err, 'Unable to verify your GitHub connection status. Please try again.'));
     } finally {
       setLoadingStatus(false);
     }
@@ -71,7 +71,7 @@ export const GitHubReposPage = () => {
       const list = await githubApi.listRepos(q ? { search: q } : {});
       setRepos(list);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to fetch GitHub repositories.');
+      setError(getFriendlyErrorMessage(err, 'Unable to load your GitHub repositories. Please verify your connection and try again.'));
     } finally {
       setLoadingRepos(false);
     }
@@ -79,8 +79,8 @@ export const GitHubReposPage = () => {
 
   const fetchRecentAnalyses = async () => {
     try {
-      const data = await githubApi.listAnalyses({ page: 1, page_size: 8 });
-      setRecentAnalyses(data.items || []);
+      const data = await githubApi.listAnalyses({ page: 1, page_size: 1 });
+      setRecentAnalysesCount(data.total || 0);
     } catch {
       // Ignore if empty
     }
@@ -92,7 +92,7 @@ export const GitHubReposPage = () => {
       const res = await githubApi.getAuthUrl();
       window.location.href = res.authorize_url;
     } catch (err) {
-      setError(err.response?.data?.detail || 'GitHub OAuth is not configured.');
+      setError(getFriendlyErrorMessage(err, 'Unable to initiate GitHub OAuth sign-in. Please verify server OAuth settings or connect with a Personal Access Token.'));
     }
   };
 
@@ -107,7 +107,7 @@ export const GitHubReposPage = () => {
       setPatInput('');
       await fetchRepos();
     } catch (err) {
-      setError(err.response?.data?.detail || 'Invalid GitHub token.');
+      setError(getFriendlyErrorMessage(err, 'The provided GitHub Personal Access Token could not be verified. Please ensure it is active and includes repository read permissions.'));
     } finally {
       setConnecting(false);
     }
@@ -121,8 +121,8 @@ export const GitHubReposPage = () => {
       setRepos([]);
       setSelectedRepo(null);
       setRepoDetails(null);
-    } catch {
-      setError('Failed to disconnect GitHub.');
+    } catch (err) {
+      setError(getFriendlyErrorMessage(err, 'Unable to disconnect your GitHub account right now. Please try again.'));
     }
   };
 
@@ -142,7 +142,7 @@ export const GitHubReposPage = () => {
       setBranches(branchList);
       setRepoDetails(details);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Could not inspect repository details.');
+      setError(getFriendlyErrorMessage(err, 'Unable to inspect this repository. Please verify repository permissions and try again.'));
     } finally {
       setLoadingDetails(false);
     }
@@ -157,7 +157,7 @@ export const GitHubReposPage = () => {
       const details = await githubApi.getRepoDetails(selectedRepo.owner, selectedRepo.name, branchName);
       setRepoDetails(details);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to load branch tree.');
+      setError(getFriendlyErrorMessage(err, 'Unable to load the selected branch structure. Please try again.'));
     } finally {
       setLoadingDetails(false);
     }
@@ -175,7 +175,7 @@ export const GitHubReposPage = () => {
       });
       navigate(`/github/analyses/${result.id}`);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Repository scan failed. Check repository size or permissions.');
+      setError(getFriendlyErrorMessage(err, 'Repository analysis could not be completed. Please confirm repository access and retry.'));
       setAnalyzing(false);
     }
   };
@@ -211,7 +211,14 @@ export const GitHubReposPage = () => {
         </div>
 
         <div className="flex items-center gap-2.5 w-full sm:w-auto flex-wrap">
-          {recentAnalyses.length >= 2 && (
+          <Link
+            to="/history?tab=github"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-[#2a3149] text-slate-200 text-xs font-medium transition-colors min-h-[38px]"
+          >
+            <History className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Scan History{recentAnalysesCount > 0 ? ` (${recentAnalysesCount})` : ''}</span>
+          </Link>
+          {recentAnalysesCount >= 2 && (
             <Link
               to="/github/compare"
               className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-purple-500/30 text-purple-300 text-xs font-medium transition-colors min-h-[38px]"
@@ -509,74 +516,6 @@ export const GitHubReposPage = () => {
           </div>
         </div>
       )}
-
-      {/* Saved Repository Analyses History */}
-      <div className="bg-[#141724] border border-[#23283b] rounded-2xl overflow-hidden shadow-xl">
-        <div className="p-4 sm:p-5 border-b border-[#202538] flex items-center justify-between gap-3">
-          <div>
-            <h3 className="font-semibold text-white text-sm sm:text-base">Recent Repository Scan History</h3>
-            <p className="text-xs text-slate-400">Saved branch & commit audits ready for inspection or comparison</p>
-          </div>
-          {recentAnalyses.length >= 2 && (
-            <Link
-              to="/github/compare"
-              className="text-xs text-cyan-400 hover:text-cyan-300 font-medium flex items-center gap-1"
-            >
-              <GitCompare className="w-3.5 h-3.5" />
-              <span>Compare Commits</span>
-            </Link>
-          )}
-        </div>
-
-        {recentAnalyses.length > 0 ? (
-          <div className="divide-y divide-[#202538]">
-            {recentAnalyses.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#1a1f30] transition-colors"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-sm text-white truncate">{item.repo_full_name}</span>
-                    <Badge variant="info" size="xs">{item.project_type}</Badge>
-                    <Badge
-                      variant={item.overall_score >= 80 ? 'success' : item.overall_score >= 50 ? 'major' : 'critical'}
-                      size="xs"
-                    >
-                      {item.overall_score}/100
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs font-mono text-slate-400">
-                    <span className="flex items-center gap-1">
-                      <GitBranch className="w-3 h-3 text-cyan-400" />
-                      {item.branch}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <GitCommit className="w-3 h-3 text-purple-400" />
-                      {item.commit_sha.slice(0, 7)}
-                    </span>
-                    <span>{item.files_scanned} files</span>
-                    <span>{item.total_issues} issues ({item.critical_count} crit)</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(`/github/analyses/${item.id}`)}
-                  className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/25 text-cyan-400 text-xs font-medium transition-colors"
-                >
-                  <span>View Repo Audit</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-8 text-center text-xs text-slate-500">
-            No repository analyses recorded yet. Select a repository above to run your first scan.
-          </div>
-        )}
-      </div>
     </div>
   );
 };

@@ -4,6 +4,7 @@ import { ArrowLeft, GitCompare, TrendingUp, TrendingDown, Minus, AlertCircle } f
 import { githubApi } from '../api/githubApi';
 import { Badge } from '../components/common/Badge';
 import { FindingCard } from '../components/review/FindingCard';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const RepoComparePage = () => {
   const [searchParams] = useSearchParams();
@@ -33,8 +34,8 @@ export const RepoComparePage = () => {
           setTargetId(matching[0].id);
           setBaseId(matching[1].id);
         }
-      } catch {
-        setError('Could not load repository analysis history.');
+      } catch (err) {
+        setError(getFriendlyErrorMessage(err, 'Unable to load repository analysis history. Please refresh and try again.'));
       } finally {
         setLoading(false);
       }
@@ -56,7 +57,7 @@ export const RepoComparePage = () => {
       const res = await githubApi.compareCommits(baseId, targetId);
       setComparison(res);
     } catch (err) {
-      setError(err.response?.data?.detail || 'Commit comparison failed.');
+      setError(getFriendlyErrorMessage(err, 'Unable to compare the selected commit snapshots. Please verify both analyses exist.'));
     } finally {
       setComparing(false);
     }

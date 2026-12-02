@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ShieldAlert, Lock, Mail, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 export const LoginPage = () => {
   const [identifier, setIdentifier] = useState('');
@@ -30,8 +31,7 @@ export const LoginPage = () => {
       });
       navigate('/dashboard');
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to authenticate. Please check your credentials.';
-      setError(msg);
+      setError(getFriendlyErrorMessage(err, 'Unable to sign in. Please verify your username/email and password and try again.'));
     } finally {
       setLoading(false);
     }
