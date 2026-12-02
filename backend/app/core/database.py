@@ -111,6 +111,11 @@ async def _init_db_indexes(db: AsyncIOMotorDatabase):
         # Optimized code collection indexes
         await db.optimized_code.create_index("review_id", unique=True)
 
+        # Repository analysis collections indexes
+        await db.repo_analyses.create_index([("user_id", 1), ("created_at", -1)])
+        await db.repo_analyses.create_index([("user_id", 1), ("repo_full_name", 1), ("commit_sha", 1)])
+        await db.repo_file_results.create_index([("analysis_id", 1), ("file_path", 1)])
+
         logger.info("MongoDB collection indexes verified successfully.")
     except Exception as exc:
         logger.error(f"Error creating MongoDB indexes: {exc}")

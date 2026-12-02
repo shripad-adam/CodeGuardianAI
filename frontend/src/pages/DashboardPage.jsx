@@ -9,6 +9,7 @@ import {
   Code2,
   Sparkles,
   RefreshCw,
+  Github,
 } from 'lucide-react';
 import {
   BarChart,
@@ -67,38 +68,46 @@ export const DashboardPage = () => {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 w-full min-w-0">
       {/* Header Banner */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-[#202538]">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pb-5 sm:pb-6 border-b border-[#202538]">
         <div>
-          <h1 className="text-2xl font-bold text-white tracking-tight flex items-center gap-2">
-            Welcome back, <span className="gradient-text">{user?.full_name || user?.username}</span>
+          <h1 className="text-xl sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2 flex-wrap">
+            <span>Welcome back,</span> <span className="gradient-text">{user?.full_name || user?.username}</span>
           </h1>
-          <p className="text-sm text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Automated code intelligence overview and code quality health
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
           <button
             onClick={fetchMetrics}
-            className="p-2.5 rounded-lg bg-[#141724] border border-[#23283b] text-slate-400 hover:text-white hover:bg-[#1e2336] transition-colors"
+            className="p-2 sm:p-2.5 rounded-lg bg-[#141724] border border-[#23283b] text-slate-400 hover:text-white hover:bg-[#1e2336] transition-colors min-h-[40px] min-w-[40px] flex items-center justify-center"
             title="Refresh statistics"
+            aria-label="Refresh statistics"
           >
             <RefreshCw className="w-4 h-4" />
           </button>
           <Link
-            to="/reviews/new"
-            className="flex items-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-sm shadow-lg shadow-cyan-500/20 transition-all duration-200"
+            to="/github"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 sm:py-2.5 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-[#2a3149] text-slate-200 font-medium text-xs sm:text-sm transition-colors min-h-[40px]"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>Submit New Code</span>
+            <Github className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+            <span className="truncate">GitHub Scan</span>
+          </Link>
+          <Link
+            to="/reviews/new"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 sm:py-2.5 px-3.5 sm:px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all duration-200 min-h-[40px]"
+          >
+            <Sparkles className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">Submit New Code</span>
           </Link>
         </div>
       </div>
 
-      {/* KPI Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* KPI Stat Cards (1 col mobile, 2 cols tablet, 4 cols desktop) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
         <StatCard
           title="Total Reviews"
           value={metrics?.total_reviews ?? 0}
@@ -130,24 +139,24 @@ export const DashboardPage = () => {
       </div>
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
         {/* Score Distribution Chart */}
-        <div className="lg:col-span-2 bg-[#141724] border border-[#23283b] rounded-xl p-6">
-          <div className="flex items-center justify-between mb-6">
+        <div className="lg:col-span-2 bg-[#141724] border border-[#23283b] rounded-xl p-4 sm:p-6 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4 sm:mb-6">
             <div>
-              <h3 className="font-semibold text-white text-base">Quality Score Distribution</h3>
+              <h3 className="font-semibold text-white text-sm sm:text-base">Quality Score Distribution</h3>
               <p className="text-xs text-slate-400">Reviews grouped by explainable quality tier</p>
             </div>
-            <span className="text-xs font-mono text-cyan-400 px-2 py-1 rounded bg-cyan-500/10 border border-cyan-500/20">
+            <span className="text-[11px] sm:text-xs font-mono text-cyan-400 px-2 py-0.5 sm:py-1 rounded bg-cyan-500/10 border border-cyan-500/20 self-start sm:self-auto">
               0 - 100 Scale
             </span>
           </div>
 
-          <div className="h-64 w-full">
+          <div className="h-56 sm:h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={metrics?.score_distribution || []}>
-                <XAxis dataKey="range" stroke="#64748b" fontSize={12} tickLine={false} />
-                <YAxis stroke="#64748b" fontSize={12} tickLine={false} allowDecimals={false} />
+              <BarChart data={metrics?.score_distribution || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <XAxis dataKey="range" stroke="#64748b" fontSize={11} tickLine={false} />
+                <YAxis stroke="#64748b" fontSize={11} tickLine={false} allowDecimals={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: '#161926',
@@ -155,6 +164,7 @@ export const DashboardPage = () => {
                     borderRadius: '8px',
                     color: '#f1f5f9',
                     fontFamily: 'JetBrains Mono',
+                    fontSize: '12px',
                   }}
                 />
                 <Bar dataKey="count" fill="#00d2ff" radius={[6, 6, 0, 0]} />
@@ -164,17 +174,17 @@ export const DashboardPage = () => {
         </div>
 
         {/* Language Breakdown Donut */}
-        <div className="bg-[#141724] border border-[#23283b] rounded-xl p-6 flex flex-col justify-between">
+        <div className="bg-[#141724] border border-[#23283b] rounded-xl p-4 sm:p-6 flex flex-col justify-between min-w-0">
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-3 sm:mb-4">
               <div>
-                <h3 className="font-semibold text-white text-base">Languages Analyzed</h3>
+                <h3 className="font-semibold text-white text-sm sm:text-base">Languages Analyzed</h3>
                 <p className="text-xs text-slate-400">Distribution across tech stacks</p>
               </div>
             </div>
 
             {metrics?.language_breakdown?.length > 0 ? (
-              <div className="h-48 w-full flex items-center justify-center">
+              <div className="h-44 sm:h-48 w-full flex items-center justify-center">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -183,8 +193,8 @@ export const DashboardPage = () => {
                       nameKey="language"
                       cx="50%"
                       cy="50%"
-                      innerRadius={50}
-                      outerRadius={75}
+                      innerRadius={45}
+                      outerRadius={70}
                       paddingAngle={4}
                     >
                       {metrics.language_breakdown.map((entry, index) => (
@@ -197,31 +207,32 @@ export const DashboardPage = () => {
                         borderColor: '#23283b',
                         borderRadius: '8px',
                         color: '#f1f5f9',
+                        fontSize: '12px',
                       }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
             ) : (
-              <div className="h-48 flex items-center justify-center text-xs text-slate-500">
+              <div className="h-44 sm:h-48 flex items-center justify-center text-xs text-slate-500">
                 No language data yet
               </div>
             )}
           </div>
 
-          <div className="space-y-2 mt-4 pt-4 border-t border-[#202538]">
+          <div className="space-y-2 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-[#202538]">
             {metrics?.language_breakdown?.map((lang, idx) => (
               <div key={lang.language} className="flex items-center justify-between text-xs">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 truncate">
                   <span
-                    className="w-2.5 h-2.5 rounded-full"
+                    className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                     style={{ backgroundColor: COLORS[idx % COLORS.length] }}
                   ></span>
-                  <span className="text-slate-300 font-medium">{lang.language}</span>
+                  <span className="text-slate-300 font-medium capitalize truncate">{lang.language}</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0 font-mono">
                   <span className="text-slate-400">{lang.count} revs</span>
-                  <span className="font-mono text-cyan-400 font-semibold">{lang.avg_score} avg</span>
+                  <span className="text-cyan-400 font-semibold">{lang.avg_score} avg</span>
                 </div>
               </div>
             ))}
@@ -229,95 +240,143 @@ export const DashboardPage = () => {
         </div>
       </div>
 
-      {/* Recent Reviews Table */}
-      <div className="bg-[#141724] border border-[#23283b] rounded-xl overflow-hidden">
-        <div className="p-6 border-b border-[#202538] flex items-center justify-between">
+      {/* Recent Reviews Section */}
+      <div className="bg-[#141724] border border-[#23283b] rounded-xl overflow-hidden shadow-xl">
+        <div className="p-4 sm:p-6 border-b border-[#202538] flex items-center justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-white text-base">Recent Code Audits</h3>
+            <h3 className="font-semibold text-white text-sm sm:text-base">Recent Code Audits</h3>
             <p className="text-xs text-slate-400">Latest reviews processed by CodeGuardian AI</p>
           </div>
           <Link
             to="/history"
-            className="flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-medium transition-colors"
+            className="flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 font-medium transition-colors flex-shrink-0"
           >
-            <span>View All Reviews</span>
+            <span>View All</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         {metrics?.recent_reviews?.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="bg-[#0f111a] text-xs font-mono uppercase text-slate-400 border-b border-[#202538]">
-                <tr>
-                  <th className="px-6 py-3.5">Review Title</th>
-                  <th className="px-6 py-3.5">Language</th>
-                  <th className="px-6 py-3.5">Lines</th>
-                  <th className="px-6 py-3.5">Score</th>
-                  <th className="px-6 py-3.5">Issues</th>
-                  <th className="px-6 py-3.5">Date</th>
-                  <th className="px-6 py-3.5 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#202538]">
-                {metrics.recent_reviews.map((r) => {
-                  const score = r.overall_score;
-                  const scoreBadgeVariant = score >= 80 ? 'success' : score >= 50 ? 'major' : 'critical';
+          <>
+            {/* Mobile View: Responsive Cards (< 640px) */}
+            <div className="block sm:hidden divide-y divide-[#202538]">
+              {metrics.recent_reviews.map((r) => {
+                const score = r.overall_score;
+                const scoreBadgeVariant = score >= 80 ? 'success' : score >= 50 ? 'major' : 'critical';
 
-                  return (
-                    <tr key={r.id} className="hover:bg-[#1a1f30] transition-colors">
-                      <td className="px-6 py-4 font-medium text-white flex items-center gap-2">
-                        <Code2 className="w-4 h-4 text-cyan-400" />
-                        <span className="truncate max-w-xs">{r.title}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="font-mono text-xs text-slate-300 uppercase px-2 py-0.5 rounded bg-[#1f2538] border border-[#2a324b]">
-                          {r.language}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 font-mono text-xs text-slate-400">{r.line_count}</td>
-                      <td className="px-6 py-4">
-                        <Badge variant={scoreBadgeVariant}>
-                          {score}/100
-                        </Badge>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="font-mono text-xs text-slate-300">
-                          {r.total_issues}{' '}
-                          {r.critical_count > 0 && (
-                            <span className="text-rose-400 font-bold">({r.critical_count} crit)</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-xs text-slate-400">
+                return (
+                  <div key={r.id} className="p-4 space-y-2.5 hover:bg-[#1a1f30] transition-colors">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Code2 className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+                        <h4 className="font-medium text-white text-sm truncate">{r.title}</h4>
+                      </div>
+                      <Badge variant={scoreBadgeVariant} size="xs">
+                        {score}/100
+                      </Badge>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+                      <span className="uppercase px-1.5 py-0.5 rounded bg-[#1f2538] border border-[#2a324b] text-[10px] text-slate-300">
+                        {r.language}
+                      </span>
+                      <span>{r.line_count} lines</span>
+                      <span>
+                        {r.total_issues} issues
+                        {r.critical_count > 0 && <span className="text-rose-400 font-bold ml-1">({r.critical_count} crit)</span>}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[11px] text-slate-500">
                         {new Date(r.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={() => navigate(`/reviews/${r.id}`)}
-                          className="px-3 py-1 text-xs font-medium rounded-md bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition-colors"
-                        >
-                          View Audit
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                      <button
+                        onClick={() => navigate(`/reviews/${r.id}`)}
+                        className="px-3 py-1.5 text-xs font-medium rounded-md bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition-colors"
+                      >
+                        View Audit
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Tablet & Desktop View: Table (>= 640px) */}
+            <div className="hidden sm:block overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-300">
+                <thead className="bg-[#0f111a] text-xs font-mono uppercase text-slate-400 border-b border-[#202538]">
+                  <tr>
+                    <th className="px-6 py-3.5">Review Title</th>
+                    <th className="px-6 py-3.5">Language</th>
+                    <th className="px-6 py-3.5">Lines</th>
+                    <th className="px-6 py-3.5">Score</th>
+                    <th className="px-6 py-3.5">Issues</th>
+                    <th className="px-6 py-3.5">Date</th>
+                    <th className="px-6 py-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#202538]">
+                  {metrics.recent_reviews.map((r) => {
+                    const score = r.overall_score;
+                    const scoreBadgeVariant = score >= 80 ? 'success' : score >= 50 ? 'major' : 'critical';
+
+                    return (
+                      <tr key={r.id} className="hover:bg-[#1a1f30] transition-colors">
+                        <td className="px-6 py-4 font-medium text-white flex items-center gap-2">
+                          <Code2 className="w-4 h-4 text-cyan-400 flex-shrink-0" />
+                          <span className="truncate max-w-xs">{r.title}</span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="font-mono text-xs text-slate-300 uppercase px-2 py-0.5 rounded bg-[#1f2538] border border-[#2a324b]">
+                            {r.language}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 font-mono text-xs text-slate-400">{r.line_count}</td>
+                        <td className="px-6 py-4">
+                          <Badge variant={scoreBadgeVariant}>
+                            {score}/100
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="font-mono text-xs text-slate-300">
+                            {r.total_issues}{' '}
+                            {r.critical_count > 0 && (
+                              <span className="text-rose-400 font-bold">({r.critical_count} crit)</span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-xs text-slate-400">
+                          {new Date(r.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            onClick={() => navigate(`/reviews/${r.id}`)}
+                            className="px-3 py-1 text-xs font-medium rounded-md bg-cyan-500/10 text-cyan-400 hover:bg-cyan-500/20 border border-cyan-500/20 transition-colors"
+                          >
+                            View Audit
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         ) : (
-          <div className="p-12 text-center">
+          <div className="p-8 sm:p-12 text-center">
             <div className="w-12 h-12 rounded-2xl bg-[#1e2336] border border-[#2a324b] flex items-center justify-center mx-auto mb-3 text-slate-500">
               <Code2 className="w-6 h-6" />
             </div>
             <h4 className="text-base font-medium text-white mb-1">No Code Reviews Yet</h4>
-            <p className="text-sm text-slate-400 max-w-sm mx-auto mb-4">
+            <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto mb-4">
               Submit your first source code file or snippet to trigger automated AI and static analysis.
             </p>
             <Link
               to="/reviews/new"
-              className="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-medium text-sm transition-colors"
+              className="inline-flex items-center gap-2 py-2 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-medium text-xs sm:text-sm transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               <span>Review Code Now</span>

@@ -10,8 +10,17 @@
 [![ReportLab](https://img.shields.io/badge/PDF_Engine-ReportLab-D32F2F.svg?style=flat)](https://www.reportlab.com)
 [![Tests](https://img.shields.io/badge/Tests-20_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
 
-> **Final-Year Computer Science & Engineering Capstone Project**  
-> An enterprise-grade, AI-driven code review platform combining **deterministic rule-based AST static analyzers** (Ruff, ESLint, Checkstyle, Clang-Tidy) with **generative semantic reasoning** (Google Gemini API) to detect logic bugs, identify security vulnerabilities (OWASP/CWE), calculate an explainable 0–100 quality scorecard, and generate refactored code with downloadable PDF audit reports.
+> An enterprise-grade, AI-driven code review & repository auditing platform combining **deterministic AST/compiler static analyzers** (Ruff, Pylint, Bandit, ESLint + React/Hooks, `javac`, `gcc`/`g++`, plus optional PMD, SpotBugs, Cppcheck, and Clang-Tidy adapters), **cyclomatic complexity & duplicate code metrics**, **GitHub repository analysis & commit comparison**, and **Google Gemini AI reasoning** to detect logic bugs, security vulnerabilities (OWASP/CWE), calculate explainable 0–100 quality scorecards, and generate refactored diffs and PDF audit reports.
+
+### Supported Project Types (Auto-Detected & Selectable)
+1. **Java** (`javac -Xlint:all`, PMD/SpotBugs adapters, Java security & bug rules)
+2. **Python** (`ast`, Ruff, Pylint, Bandit)
+3. **JavaScript** (`node -c`, ESLint, JS security/quality rules)
+4. **React.js** (ESLint `react` & `react-hooks`, JSX XSS, render-loop, & key/state checks)
+5. **Node.js** (Command injection, path traversal, blocking sync I/O, Express middleware rules)
+6. **C** (`gcc -fsyntax-only -Wall -Wextra`, Cppcheck/Clang-Tidy adapters, buffer/format/heap checks)
+7. **C++** (`g++ -std=c++17 -fsyntax-only -Wall -Wextra`, Cppcheck/Clang-Tidy adapters, RAII checks)
+8. **MERN Stack** (Cross-stack MongoDB/Mongoose + Express.js + React.js + Node.js analyzer)
 
 ---
 
@@ -158,13 +167,31 @@ ACCESS_TOKEN_EXPIRE_MINUTES=1440
 
 # AI Configuration (Optional: get key from https://aistudio.google.com/)
 GEMINI_API_KEY=""
-GEMINI_MODEL="gemini-1.5-flash"
+GEMINI_MODEL="gemini-3.5-flash-lite"
+
+# GitHub OAuth & Repository Analysis (Optional for OAuth flow; PAT also supported in UI)
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+GITHUB_REDIRECT_URI="http://localhost:5173/github/callback"
+GITHUB_TOKEN_ENCRYPTION_KEY=""
+
+# Repository Guardrails
+MAX_REPO_FILES=120
+MAX_REPO_FILE_SIZE_BYTES=250000
+MAX_REPO_TOTAL_BYTES=12000000
+
+# Optional External Static Tool Paths
+PMD_PATH=""
+SPOTBUGS_PATH=""
+CPPCHECK_PATH=""
+CLANG_TIDY_PATH=""
+ESLINT_PATH=""
 
 # Rate Limiting
 RATE_LIMIT_PER_MINUTE=60
 ```
 
-> **Note:** If `GEMINI_API_KEY` is left blank, CodeGuardian AI automatically uses its built-in local synthesis engine so the app remains fully functional for offline demos!
+> **Note:** Also run `npm install --prefix backend/tools/eslint` if setting up ESLint on a fresh clone, and `pip install -r backend/requirements.txt` for Ruff, Pylint, Bandit, and Cryptography.
 
 ---
 
@@ -213,7 +240,20 @@ npm run dev
 | `GET` | `/api/v1/reviews/{id}/optimized`| User | Get original vs refactored code diff |
 | `GET` | `/api/v1/reviews/{id}/pdf` | User | Stream downloadable ReportLab PDF audit report |
 | `DELETE`| `/api/v1/reviews/{id}` | User | Delete review and cascade delete child records |
+| `DELETE`| `/api/v1/reviews` | User | Delete all reviews for current user |
 | `GET` | `/api/v1/analytics/dashboard` | User | Aggregated KPI stats, score distribution & language charts |
+| `GET` | `/api/v1/github/status` | User | Check GitHub OAuth / PAT connection status |
+| `GET` | `/api/v1/github/auth/url` | User | Generate CSRF-protected GitHub OAuth URL |
+| `POST` | `/api/v1/github/auth/callback` | User | Exchange OAuth code & store Fernet-encrypted token |
+| `POST` | `/api/v1/github/auth/pat` | User | Verify & securely store encrypted GitHub PAT |
+| `DELETE` | `/api/v1/github/disconnect` | User | Disconnect GitHub and purge stored token |
+| `GET` | `/api/v1/github/repos` | User | List user's accessible GitHub repositories |
+| `GET` | `/api/v1/github/repos/{owner}/{repo}/branches` | User | List repository branches & commit SHAs |
+| `GET` | `/api/v1/github/repos/{owner}/{repo}/details` | User | Inspect languages, structure, frameworks & detected project type |
+| `POST` | `/api/v1/github/analyze` | User | Multi-file repository scan (static, metrics, AI & scoring) |
+| `GET` | `/api/v1/github/analyses` | User | Paginated repository scan history |
+| `GET` | `/api/v1/github/analyses/{id}` | User | Detailed file-wise & repository-level scan report |
+| `GET` | `/api/v1/github/compare` | User | Compare two commit analyses (score deltas & issue diffs) |
 | `GET` | `/api/v1/health` | Public | Healthcheck probing MongoDB connectivity |
 
 ---

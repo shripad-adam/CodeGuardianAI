@@ -15,8 +15,8 @@ import {
 
 import { reviewApi } from '../api/reviewApi';
 import { ScoreGauge } from '../components/common/ScoreGauge';
-import { Badge } from '../components/common/Badge';
 import { FindingCard } from '../components/review/FindingCard';
+import { MetricsAndRecommendations } from '../components/review/MetricsAndRecommendations';
 import { DiffCodeViewer } from '../components/editor/DiffCodeViewer';
 import { MonacoCodeEditor } from '../components/editor/MonacoCodeEditor';
 
@@ -29,7 +29,6 @@ export const ReviewDetailPage = () => {
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [activeTab, setActiveTab] = useState('findings'); // findings, diff, code
   const [severityFilter, setSeverityFilter] = useState('all');
-  const [categoryFilter, setCategoryFilter] = useState('all');
 
   const fetchReview = async () => {
     setLoading(true);
@@ -80,54 +79,68 @@ export const ReviewDetailPage = () => {
     );
   }
 
-  // Filter findings
   const filteredFindings = (review.findings || []).filter((f) => {
-    const matchesSev = severityFilter === 'all' || f.severity.toLowerCase() === severityFilter.toLowerCase();
-    const matchesCat = categoryFilter === 'all' || f.category.toLowerCase() === categoryFilter.toLowerCase();
-    return matchesSev && matchesCat;
+    return severityFilter === 'all' || f.severity.toLowerCase() === severityFilter.toLowerCase();
   });
 
   const scores = review.scores || {};
   const summary = review.summary || {};
 
   return (
-    <div className="space-y-8 pb-12">
+    <div className="space-y-6 sm:space-y-8 pb-12 w-full min-w-0">
       {/* Top Navigation & Action Buttons */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#202538]">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-[#202538]">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 w-full sm:w-auto">
           <Link
             to="/dashboard"
-            className="p-2 rounded-lg bg-[#141724] border border-[#23283b] text-slate-400 hover:text-white transition-colors"
+            className="p-2 rounded-lg bg-[#141724] border border-[#23283b] text-slate-400 hover:text-white transition-colors flex-shrink-0 mt-0.5 sm:mt-0"
+            title="Back to Dashboard"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-bold text-white tracking-tight">{review.title}</h1>
-              <span className="font-mono text-xs text-slate-300 uppercase px-2 py-0.5 rounded bg-[#1f2538] border border-[#2a324b]">
-                {review.language}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-bold text-white tracking-tight break-words">
+                {review.title}
+              </h1>
+              <span className="font-mono text-xs text-cyan-300 uppercase px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20 flex-shrink-0">
+                {review.project_type || review.language}
               </span>
+              {(review.detected_frameworks || []).map((fw) => (
+                <span
+                  key={fw}
+                  className="font-mono text-[11px] text-purple-300 px-2 py-0.5 rounded bg-purple-500/10 border border-purple-500/20"
+                >
+                  {fw}
+                </span>
+              ))}
             </div>
-            <p className="text-xs text-slate-400 mt-1">
-              Audit ID: <span className="font-mono text-slate-500">{review.id}</span> &bull; {review.line_count} lines &bull; {new Date(review.created_at).toLocaleString()}
+            <p className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-1.5 font-mono">
+              {review.file_name && <span className="text-slate-300">{review.file_name} &bull;</span>}
+              <span className="text-slate-500">ID: {review.id.slice(0, 8)}...</span>
+              <span>&bull;</span>
+              <span>{review.line_count} lines</span>
+              <span>&bull;</span>
+              <span>{new Date(review.created_at).toLocaleDateString()}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end pt-1 sm:pt-0">
           <button
             onClick={handleDownloadPdf}
             disabled={downloadingPdf}
-            className="flex items-center gap-2 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-cyan-500/30 text-cyan-400 text-xs font-medium shadow-md shadow-cyan-500/10 transition-colors disabled:opacity-50"
+            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 py-2 px-3.5 rounded-lg bg-[#141724] hover:bg-[#1e2336] border border-cyan-500/30 text-cyan-400 text-xs font-medium shadow-md shadow-cyan-500/10 transition-colors disabled:opacity-50 min-h-[38px]"
           >
-            <Download className="w-4 h-4" />
-            <span>{downloadingPdf ? 'Generating PDF...' : 'Download PDF Report'}</span>
+            <Download className="w-4 h-4 flex-shrink-0" />
+            <span className="truncate">{downloadingPdf ? 'Generating...' : 'Download PDF Report'}</span>
           </button>
 
           <button
             onClick={handleDelete}
-            className="p-2 rounded-lg bg-[#141724] hover:bg-rose-500/10 border border-[#23283b] hover:border-rose-500/30 text-slate-400 hover:text-rose-400 transition-colors"
+            className="p-2 rounded-lg bg-[#141724] hover:bg-rose-500/10 border border-[#23283b] hover:border-rose-500/30 text-slate-400 hover:text-rose-400 transition-colors min-h-[38px] min-w-[38px] flex items-center justify-center flex-shrink-0"
             title="Delete this audit"
+            aria-label="Delete this review"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -135,17 +148,15 @@ export const ReviewDetailPage = () => {
       </div>
 
       {/* Scorecard Overview Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-[#141724] border border-[#23283b] rounded-2xl p-6">
-        {/* Radial Gauge */}
-        <div className="lg:col-span-3 flex flex-col items-center justify-center p-4 border-b lg:border-b-0 lg:border-r border-[#202538]">
-          <ScoreGauge score={scores.overall} size={140} strokeWidth={12} />
-          <span className="text-xs font-semibold text-slate-400 mt-3 uppercase tracking-wider">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 bg-[#141724] border border-[#23283b] rounded-2xl p-4 sm:p-6 shadow-xl">
+        <div className="lg:col-span-3 flex flex-col items-center justify-center p-2 sm:p-4 border-b lg:border-b-0 lg:border-r border-[#202538] pb-5 lg:pb-0">
+          <ScoreGauge score={scores.overall} size={130} strokeWidth={11} />
+          <span className="text-xs font-semibold text-slate-400 mt-3 uppercase tracking-wider text-center">
             Overall Quality Score
           </span>
         </div>
 
-        {/* 5 Quality Pillars Progress Breakdown */}
-        <div className="lg:col-span-5 flex flex-col justify-center space-y-3 px-2">
+        <div className="lg:col-span-5 flex flex-col justify-center space-y-3 px-1 sm:px-2 py-2 sm:py-0">
           <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">
             Category-Wise Quality Breakdown
           </h3>
@@ -176,7 +187,6 @@ export const ReviewDetailPage = () => {
           ))}
         </div>
 
-        {/* Summary Indicators & Explanation */}
         <div className="lg:col-span-4 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-[#202538] pl-0 lg:pl-6 pt-4 lg:pt-0">
           <div className="space-y-3">
             <h3 className="text-xs font-mono uppercase text-slate-400 tracking-wider">Audit Summary</h3>
@@ -190,15 +200,15 @@ export const ReviewDetailPage = () => {
                 <span className="text-lg font-bold font-mono text-amber-400">{summary.warning_count}</span>
               </div>
               <div className="p-2.5 rounded-lg bg-[#0f111a] border border-[#1e2336] flex items-center gap-2">
-                <Cpu className="w-4 h-4 text-blue-400" />
-                <div>
+                <Cpu className="w-4 h-4 text-blue-400 flex-shrink-0" />
+                <div className="truncate">
                   <span className="text-slate-400 block text-[10px]">Static Linters</span>
                   <span className="font-mono font-bold text-white">{summary.static_analysis_count}</span>
                 </div>
               </div>
               <div className="p-2.5 rounded-lg bg-[#0f111a] border border-[#1e2336] flex items-center gap-2">
-                <Bot className="w-4 h-4 text-purple-400" />
-                <div>
+                <Bot className="w-4 h-4 text-purple-400 flex-shrink-0" />
+                <div className="truncate">
                   <span className="text-slate-400 block text-[10px]">Gemini AI</span>
                   <span className="font-mono font-bold text-white">{summary.ai_analysis_count}</span>
                 </div>
@@ -212,11 +222,18 @@ export const ReviewDetailPage = () => {
         </div>
       </div>
 
+      {/* Complexity, Duplication, Score Breakdown & Actionable Recommendations */}
+      <MetricsAndRecommendations
+        metrics={review.metrics}
+        scoreBreakdown={review.score_breakdown}
+        recommendations={review.recommendations}
+      />
+
       {/* Tabs Navigation */}
-      <div className="flex items-center gap-2 border-b border-[#202538]">
+      <div className="flex items-center gap-1 sm:gap-2 border-b border-[#202538] overflow-x-auto no-scrollbar flex-nowrap -mx-1 px-1">
         <button
           onClick={() => setActiveTab('findings')}
-          className={`py-3 px-5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`py-2.5 sm:py-3 px-3.5 sm:px-5 text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap flex-shrink-0 ${
             activeTab === 'findings'
               ? 'border-cyan-400 text-cyan-400'
               : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -230,37 +247,38 @@ export const ReviewDetailPage = () => {
 
         <button
           onClick={() => setActiveTab('diff')}
-          className={`py-3 px-5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`py-2.5 sm:py-3 px-3.5 sm:px-5 text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap flex-shrink-0 ${
             activeTab === 'diff'
               ? 'border-cyan-400 text-cyan-400'
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          <TrendingUp className="w-4 h-4" />
+          <TrendingUp className="w-4 h-4 flex-shrink-0" />
           <span>Code Optimization Diff</span>
         </button>
 
         <button
           onClick={() => setActiveTab('code')}
-          className={`py-3 px-5 text-sm font-medium border-b-2 transition-colors flex items-center gap-2 ${
+          className={`py-2.5 sm:py-3 px-3.5 sm:px-5 text-xs sm:text-sm font-medium border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap flex-shrink-0 ${
             activeTab === 'code'
               ? 'border-cyan-400 text-cyan-400'
               : 'border-transparent text-slate-400 hover:text-slate-200'
           }`}
         >
-          <FileCode className="w-4 h-4" />
+          <FileCode className="w-4 h-4 flex-shrink-0" />
           <span>Original Source</span>
         </button>
       </div>
 
       {/* Tab 1: Findings */}
       <div className={activeTab === 'findings' ? 'space-y-4' : 'hidden'}>
-        {/* Filters Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#141724] border border-[#23283b] rounded-xl p-3">
-          <div className="flex items-center gap-2 text-xs text-slate-400 font-medium">
-            <Filter className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Filter by Severity:</span>
-            <div className="flex items-center gap-1 ml-1">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-[#141724] border border-[#23283b] rounded-xl p-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400 font-medium">
+            <div className="flex items-center gap-1.5">
+              <Filter className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Severity:</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
               {['all', 'critical', 'major', 'minor', 'info'].map((lvl) => (
                 <button
                   key={lvl}
@@ -277,12 +295,11 @@ export const ReviewDetailPage = () => {
             </div>
           </div>
 
-          <span className="text-xs text-slate-500 font-mono">
+          <span className="text-xs text-slate-500 font-mono self-end sm:self-auto">
             Showing {filteredFindings.length} of {review.findings?.length || 0} items
           </span>
         </div>
 
-        {/* Finding Cards List */}
         {filteredFindings.length > 0 ? (
           <div className="space-y-3">
             {filteredFindings.map((finding) => (
@@ -290,10 +307,10 @@ export const ReviewDetailPage = () => {
             ))}
           </div>
         ) : (
-          <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
+          <div className="p-8 sm:p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
             <ShieldCheck className="w-10 h-10 text-emerald-400 mx-auto mb-2" />
             <h4 className="text-base font-semibold text-white">No Issues Matching Filters</h4>
-            <p className="text-xs text-slate-400 mt-1">Try resetting the severity or category filter.</p>
+            <p className="text-xs text-slate-400 mt-1">Try resetting the severity filter.</p>
           </div>
         )}
       </div>
@@ -302,14 +319,13 @@ export const ReviewDetailPage = () => {
       <div className={activeTab === 'diff' ? 'space-y-6' : 'hidden'}>
         {review.optimized_code ? (
           <>
-            {/* Complexity Metrics Pill */}
-            <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="bg-[#141724] border border-[#23283b] rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div>
                 <h4 className="text-sm font-semibold text-white">Algorithmic Complexity Optimization</h4>
                 <p className="text-xs text-slate-400 mt-0.5">Big-O time and space scaling comparison</p>
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-mono">
+              <div className="flex items-center gap-2 sm:gap-4 text-xs font-mono flex-wrap">
                 <div className="px-3 py-1.5 rounded-lg bg-[#0f111a] border border-[#23283b]">
                   <span className="text-slate-400">Time Before: </span>
                   <span className="text-rose-400 font-bold">{review.optimized_code.time_complexity_before || 'O(N)'}</span>
@@ -322,13 +338,12 @@ export const ReviewDetailPage = () => {
               </div>
             </div>
 
-            {/* Improvements List */}
             {review.optimized_code.improvements?.length > 0 && (
-              <div className="bg-[#141724] border border-[#23283b] rounded-xl p-5 space-y-2.5">
+              <div className="bg-[#141724] border border-[#23283b] rounded-xl p-4 sm:p-5 space-y-2.5">
                 <h4 className="text-xs font-mono uppercase text-slate-400 tracking-wider">
                   Key Refactorings Applied
                 </h4>
-                <ul className="space-y-1.5 text-xs text-slate-300">
+                <ul className="space-y-2 text-xs text-slate-300">
                   {review.optimized_code.improvements.map((imp, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <CheckCircle2 className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
@@ -339,16 +354,15 @@ export const ReviewDetailPage = () => {
               </div>
             )}
 
-            {/* Monaco Side-by-Side Diff Editor */}
             <DiffCodeViewer
               originalCode={review.code_snippet}
               optimizedCode={review.optimized_code.optimized_code}
-              language={review.language}
-              height="600px"
+              language={review.project_type || review.language}
+              height="580px"
             />
           </>
         ) : (
-          <div className="p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
+          <div className="p-8 sm:p-12 text-center bg-[#141724] border border-[#23283b] rounded-xl">
             <p className="text-sm text-slate-400">No optimized version generated for this review.</p>
           </div>
         )}
@@ -357,14 +371,14 @@ export const ReviewDetailPage = () => {
       {/* Tab 3: Original Code */}
       <div className={activeTab === 'code' ? 'space-y-3' : 'hidden'}>
         <div className="flex items-center justify-between text-xs text-slate-400 font-mono px-2">
-          <span>Submitted Source Code ({review.language})</span>
+          <span>Submitted Source Code ({review.project_type || review.language})</span>
           <span>{review.line_count} lines</span>
         </div>
         <MonacoCodeEditor
           code={review.code_snippet}
-          language={review.language}
+          language={review.project_type || review.language}
           readOnly={true}
-          height="600px"
+          height="580px"
         />
       </div>
     </div>

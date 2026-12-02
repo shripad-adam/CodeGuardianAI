@@ -1,8 +1,11 @@
-"""Security utilities: password hashing (bcrypt) and JWT token management."""
+"""Security utilities: password hashing (bcrypt), JWT token management, and secret encryption."""
+import base64
+import hashlib
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Optional
 import bcrypt
 import jwt
+from cryptography.fernet import Fernet, InvalidToken
 from app.config import settings
 from app.core.exceptions import AuthenticationException
 
@@ -63,3 +66,42 @@ def decode_access_token(token: str) -> Dict[str, Any]:
         raise AuthenticationException("Access token has expired. Please log in again.")
     except jwt.InvalidTokenError:
         raise AuthenticationException("Invalid authentication token.")
+
+
+def _get_fernet() -> Fernet:
+    """Derive a valid 32-byte URL-safe Fernet key from configuration."""
+    raw_secret = (settings.GITHUB_TOKEN_ENCRYPTION_KEY or settings.JWT_SECRET_KEY).encode("utf-8")
+    digest = hashlib.sha256(raw_secret).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_secret(plaintext: str) -> str:
+    """Encrypt a sensitive token (e.g. GitHub OAuth access token) for database persistence."""
+    if not plaintext:
+        return ""
+    return _get_fernet().encrypt(plaintext.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_secret(ciphertext: str) -> str:
+    """Decrypt a stored encrypted token."""
+    if not ciphertext:
+        return ""
+    try:
+        return _get_fernet().decrypt(ciphertext.encode("utf-8")).decode("utf-8")
+    except InvalidToken:
+        raise AuthenticationException("Stored integration credentials could not be decrypted. Please reconnect.")
+
+
+def create_oauth_state_token(user_id: str) -> str:
+    """Create a short-lived signed state JWT to prevent CSRF during GitHub OAuth."""
+    return create_access_token(
+        {"sub": user_id, "purpose": "github_oauth_state"},
+        expires_delta=timedelta(minutes=15),
+    )
+
+
+def verify_oauth_state_token(state: str, expected_user_id: str) -> None:
+    """Verify the signed OAuth state token matches the authenticated user."""
+    payload = decode_access_token(state)
+    if payload.get("purpose") != "github_oauth_state" or payload.get("sub") != expected_user_id:
+        raise AuthenticationException("Invalid or mismatched OAuth state parameter.")

@@ -2,6 +2,7 @@
 from datetime import datetime
 import io
 from typing import List, Optional
+from xml.sax.saxutils import escape as xml_escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
@@ -102,8 +103,10 @@ class PdfService:
         story = []
 
         # 1. Header Banner
-        review_title = review.get("title", "Code Review Audit")
-        language = review.get("language", "generic").upper()
+        review_title = xml_escape(review.get("title", "Code Review Audit"))
+        project_type = xml_escape((review.get("project_type") or review.get("language", "generic")).upper())
+        frameworks = review.get("detected_frameworks") or []
+        fw_label = xml_escape(", ".join(frameworks)) if frameworks else project_type
         created_at_val = review.get("created_at")
         if isinstance(created_at_val, datetime):
             date_str = created_at_val.strftime("%Y-%m-%d %H:%M UTC")
@@ -112,12 +115,16 @@ class PdfService:
 
         header_data = [
             [
-                Paragraph("<b>CodeGuardian AI</b> — Automated Code Review & Security Audit", subtitle_style),
+                Paragraph("<b>CodeGuardian AI</b> — Automated Code Review &amp; Security Audit", subtitle_style),
                 Paragraph(f"<b>Generated:</b> {date_str}", ParagraphStyle("RightDate", parent=subtitle_style, alignment=2)),
             ],
             [
                 Paragraph(f"{review_title}", title_style),
-                Paragraph(f"<b>Language:</b> {language} | <b>Lines:</b> {review.get('line_count', 0)}", ParagraphStyle("RightLang", parent=subtitle_style, alignment=2)),
+                Paragraph(
+                    f"<b>Project Type:</b> {project_type} | <b>Lines:</b> {review.get('line_count', 0)}<br/>"
+                    f"<b>Stack:</b> {fw_label}",
+                    ParagraphStyle("RightLang", parent=subtitle_style, alignment=2)
+                ),
             ]
         ]
         header_table = Table(header_data, colWidths=[4.2 * inch, 3.3 * inch])
@@ -169,8 +176,20 @@ class PdfService:
         story.append(Spacer(1, 10))
 
         # Score Explanation & Disclaimer
-        score_expl = review.get("score_explanation", "Code review completed successfully.")
+        score_expl = xml_escape(review.get("score_explanation", "Code review completed successfully."))
         story.append(Paragraph(f"<b>Assessment:</b> {score_expl}", body_style))
+        code_metrics = review.get("metrics") or {}
+        if code_metrics:
+            story.append(Spacer(1, 4))
+            story.append(
+                Paragraph(
+                    f"<b>Complexity &amp; Duplication:</b> Avg Cyclomatic CC: {code_metrics.get('cyclomatic_complexity_avg', 1)} | "
+                    f"Peak CC: {code_metrics.get('max_cyclomatic_complexity', 1)} | "
+                    f"Duplication: {code_metrics.get('duplication_percentage', 0)}% "
+                    f"({code_metrics.get('duplicate_blocks_count', 0)} block(s))",
+                    body_style,
+                )
+            )
         story.append(Spacer(1, 12))
 
         # 3. Summary Metrics Bar
@@ -212,14 +231,17 @@ class PdfService:
                 }.get(sev, "#64748B")
 
                 line_num = finding.get("line_start") or "N/A"
-                category = finding.get("category", "General").title()
+                file_ref = finding.get("file_name") or finding.get("file_path")
+                loc_str = f"{xml_escape(file_ref)}:{line_num}" if file_ref else f"Line {line_num}"
+                category = xml_escape(finding.get("category", "General").title())
                 source_label = "Deterministic Static Tool" if finding.get("source") == "static_analyzer" else "AI Heuristic Model"
-                tool_name = finding.get("analyzer_name", "analyzer")
+                tool_name = xml_escape(finding.get("analyzer_name", "analyzer"))
+                safe_title = xml_escape(finding.get("title", "Issue"))
 
                 item_header = [
                     [
-                        Paragraph(f"<b>#{idx} {finding.get('title', 'Issue')}</b>", ParagraphStyle("ItemH", parent=body_style, fontName="Helvetica-Bold", fontSize=10, textColor=colors.HexColor("#0F172A"))),
-                        Paragraph(f"<font color='{sev_color}'><b>[{sev.upper()}]</b></font> | Line {line_num} | {category}", ParagraphStyle("ItemMeta", parent=subtitle_style, alignment=2)),
+                        Paragraph(f"<b>#{idx} {safe_title}</b>", ParagraphStyle("ItemH", parent=body_style, fontName="Helvetica-Bold", fontSize=10, textColor=colors.HexColor("#0F172A"))),
+                        Paragraph(f"<font color='{sev_color}'><b>[{sev.upper()}]</b></font> | {loc_str} | {category}", ParagraphStyle("ItemMeta", parent=subtitle_style, alignment=2)),
                     ]
                 ]
                 item_table = Table(item_header, colWidths=[4.8 * inch, 2.7 * inch])
@@ -230,9 +252,9 @@ class PdfService:
 
                 desc_text = (
                     f"<b>Source:</b> {source_label} ({tool_name})<br/>"
-                    f"<b>Description:</b> {finding.get('description', '')}<br/>"
-                    f"<b>Why It Matters:</b> {finding.get('why_it_matters', '')}<br/>"
-                    f"<b>Suggested Fix:</b> {finding.get('suggested_fix', '')}"
+                    f"<b>Description:</b> {xml_escape(finding.get('description', ''))}<br/>"
+                    f"<b>Why It Matters:</b> {xml_escape(finding.get('why_it_matters', ''))}<br/>"
+                    f"<b>Suggested Fix:</b> {xml_escape(finding.get('suggested_fix', ''))}"
                 )
 
                 card_elements = [
@@ -241,11 +263,16 @@ class PdfService:
                     Paragraph(desc_text, body_style),
                 ]
 
+                snippet = finding.get("code_snippet")
+                if snippet:
+                    card_elements.append(Spacer(1, 3))
+                    card_elements.append(Paragraph(f"<b>Code:</b> <code>{xml_escape(snippet)}</code>", code_style))
+
                 # Optional corrected snippet
                 corrected = finding.get("corrected_snippet")
                 if corrected:
                     card_elements.append(Spacer(1, 3))
-                    card_elements.append(Paragraph(f"<code>{corrected}</code>", code_style))
+                    card_elements.append(Paragraph(f"<b>Patch:</b> <code>{xml_escape(corrected)}</code>", code_style))
 
                 card_elements.append(Spacer(1, 8))
                 story.append(KeepTogether(card_elements))
@@ -256,18 +283,33 @@ class PdfService:
             story.append(Paragraph("Automated Code Optimization & Complexity Analysis", section_heading))
             
             complexity_text = (
-                f"<b>Time Complexity:</b> {optimized.get('time_complexity_before', 'N/A')} "
-                f"&rarr; <b>{optimized.get('time_complexity_after', 'N/A')}</b> | "
-                f"<b>Space Complexity:</b> {optimized.get('space_complexity', 'O(1)')}"
+                f"<b>Time Complexity:</b> {xml_escape(str(optimized.get('time_complexity_before', 'N/A')))} "
+                f"&rarr; <b>{xml_escape(str(optimized.get('time_complexity_after', 'N/A')))}</b> | "
+                f"<b>Space Complexity:</b> {xml_escape(str(optimized.get('space_complexity', 'O(1)')))}"
             )
             story.append(Paragraph(complexity_text, body_style))
             story.append(Spacer(1, 6))
 
             improvements = optimized.get("improvements", [])
             if improvements:
-                imp_bullets = "<br/>".join([f"&bull; {item}" for item in improvements])
+                imp_bullets = "<br/>".join([f"&bull; {xml_escape(str(item))}" for item in improvements])
                 story.append(Paragraph(f"<b>Key Architectural Enhancements:</b><br/>{imp_bullets}", body_style))
                 story.append(Spacer(1, 8))
+
+        # Recommendations summary if present
+        recommendations = review.get("recommendations") or []
+        if recommendations:
+            story.append(Spacer(1, 6))
+            story.append(Paragraph("Prioritized Actionable Recommendations", section_heading))
+            for rec in recommendations[:6]:
+                story.append(
+                    Paragraph(
+                        f"<b>[{xml_escape(str(rec.get('priority', 'P2')))}] {xml_escape(str(rec.get('title', '')))}:</b> "
+                        f"{xml_escape(str(rec.get('description', '')))}",
+                        body_style,
+                    )
+                )
+                story.append(Spacer(1, 3))
 
         # 6. Academic & Viva Disclaimer
         story.append(Spacer(1, 16))

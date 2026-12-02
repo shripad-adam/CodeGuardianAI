@@ -9,6 +9,9 @@ class ReviewFindingResponse(BaseModel):
 
     id: str
     review_id: str
+    file_name: Optional[str] = None
+    file_path: Optional[str] = None
+    rule_id: Optional[str] = None
     title: str
     category: str
     severity: str
@@ -17,6 +20,7 @@ class ReviewFindingResponse(BaseModel):
     is_potential: bool
     line_start: Optional[int] = None
     line_end: Optional[int] = None
+    code_snippet: Optional[str] = None
     description: str
     why_it_matters: str
     suggested_fix: str

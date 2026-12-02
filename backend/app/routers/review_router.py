@@ -121,10 +121,14 @@ async def download_review_pdf(
     review_dict = {
         "title": detail.title,
         "language": detail.language,
+        "project_type": detail.project_type,
+        "detected_frameworks": detail.detected_frameworks,
         "line_count": detail.line_count,
         "created_at": detail.created_at,
         "scores": detail.scores.model_dump(),
         "score_explanation": detail.score_explanation,
+        "metrics": detail.metrics.model_dump() if detail.metrics else {},
+        "recommendations": [r.model_dump() for r in detail.recommendations],
         "summary": detail.summary.model_dump(),
     }
     findings_list = [f.model_dump() for f in detail.findings]

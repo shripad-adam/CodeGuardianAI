@@ -10,14 +10,18 @@ class ReviewFindingInDB(BaseModel):
     id: Optional[str] = Field(default=None, alias="_id")
     review_id: str
     user_id: str
+    file_name: Optional[str] = None
+    file_path: Optional[str] = None
+    rule_id: Optional[str] = None
     title: str
-    category: str = "bug"  # bug, security, performance, maintainability, style, syntax
+    category: str = "bug"  # syntax, bug, security, performance, maintainability, style, duplication, complexity
     severity: str = "minor"  # critical, major, minor, info
     source: str = "ai"  # static_analyzer, ai
-    analyzer_name: str = "gemini-1.5-flash"
+    analyzer_name: str = "gemini-3.5-flash-lite"
     is_potential: bool = True  # True if AI inferred, False if deterministic static tool
     line_start: Optional[int] = None
     line_end: Optional[int] = None
+    code_snippet: Optional[str] = None
     description: str
     why_it_matters: str
     suggested_fix: str

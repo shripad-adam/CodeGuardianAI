@@ -1,6 +1,6 @@
 /**
- * Sample starter code templates for testing static analyzers and Gemini AI.
- * Each template includes intentional security, performance, or bug patterns.
+ * Sample starter code templates for all 8 supported project types.
+ * Each template includes realistic security, performance, logic, or maintainability patterns.
  */
 export const STARTER_CODE = {
   python: `import os
@@ -35,30 +35,101 @@ def authenticate_user(username, password):
 
   javascript: `// Authentication & User Rendering Service
 function renderUserProfile(userData, rawInput) {
-    // Style: Legacy var declaration
     var role = userData.role;
-    
+
     // Security: XSS vulnerability via innerHTML
     var container = document.getElementById("profile-container");
     container.innerHTML = "<h3>Welcome, " + rawInput + "</h3>";
-    
+
     // Bug: Loose equality comparison
     if (role == "admin") {
-        console.log("Admin session initiated");
         // Security: Arbitrary code execution via eval
         eval("initAdminPanel()");
     }
-    
-    // Performance: Unnecessary Array mutation
+
     var permissions = ["read", "write", "execute"];
     for (var i = 0; i < permissions.length; i++) {
         if (permissions[i] == "write") {
-            debugger; // Maintainability: Leftover debugger statement
+            debugger;
         }
     }
-    
     return true;
 }
+`,
+
+  react: `import React, { useEffect, useState } from 'react';
+
+export function UserProfileCard({ users, bioHtml }) {
+  const [refreshCount, setRefreshCount] = useState(0);
+
+  // Performance Bug: Missing dependency array causes infinite render loop
+  useEffect(() => {
+    setRefreshCount(refreshCount + 1);
+  });
+
+  const handleSort = () => {
+    // Bug: Direct in-place array mutation
+    users.sort((a, b) => a.name.localeCompare(b.name));
+  };
+
+  return (
+    <div className="card">
+      <button onClick={handleSort}>Sort Users ({refreshCount})</button>
+      {/* Security: Unsafe HTML injection */}
+      <div dangerouslySetInnerHTML={{ __html: bioHtml }} />
+      <ul>
+        {users.map((user, index) => (
+          <li key={index}>{user.name}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+`,
+
+  nodejs: `const express = require('express');
+const fs = require('fs');
+const { exec } = require('child_process');
+
+const app = express();
+app.use(express.json());
+
+// Security: OS Command Injection, Path Traversal, & Blocking Sync I/O
+app.get('/api/report', (req, res) => {
+  const fileName = req.query.file;
+  const content = fs.readFileSync('/var/reports/' + fileName, 'utf8');
+
+  exec('wc -l ' + fileName, (err, stdout) => {
+    if (err) {
+      return res.status(500).send(req.query.file);
+    }
+    res.json({ lines: stdout, content });
+  });
+});
+
+module.exports = app;
+`,
+
+  mern: `const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+
+const app = express();
+app.use(cors()); // Security: Unrestricted CORS wildcard
+app.use(express.json());
+
+// Security: Hardcoded MongoDB credentials
+mongoose.connect('mongodb+srv://admin:SecretPass123@cluster0.mongodb.net/mern_app');
+
+const User = mongoose.model('User', new mongoose.Schema({ email: String, password: String }));
+
+// Security: NoSQL Injection + Unhandled Async Route + Missing .lean()
+app.post('/api/users/login', async (req, res) => {
+  const user = await User.findOne(req.body);
+  res.json({ user });
+});
+
+module.exports = app;
 `,
 
   java: `public class PaymentProcessor {
@@ -66,15 +137,12 @@ function renderUserProfile(userData, rawInput) {
     private static final String API_SECRET = "sk_live_9837492837492384";
 
     public boolean processTransaction(String orderId, String clientCurrency) {
-        // Maintainability: Standard output logging in production
         System.out.println("Processing transaction for order: " + orderId);
 
         // Bug: String reference equality check using ==
         if (clientCurrency == "USD") {
             try {
-                // Transaction logic
-                boolean status = true;
-                return status;
+                return true;
             } catch (Exception e) {
                 // Bug: Silent empty catch block
             }
@@ -84,24 +152,47 @@ function renderUserProfile(userData, rawInput) {
 }
 `,
 
+  c: `#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+void process_input(char *user_input) {
+    char buffer[32];
+
+    // Security: Banned gets() & unbounded strcpy() (CWE-120 / CWE-242)
+    gets(buffer);
+    strcpy(buffer, user_input);
+
+    // Security: Format string vulnerability (CWE-134)
+    printf(user_input);
+
+    // Bug: Heap allocation without NULL check or free()
+    char *temp = (char *)malloc(128);
+    temp[0] = 'A';
+}
+
+int main() {
+    process_input("sample");
+    return 0;
+}
+`,
+
   cpp: `#include <iostream>
 #include <cstring>
 
 class BufferManager {
 public:
     void copyUserData(const char* userInput) {
-        // Memory Safety: Fixed-size buffer vulnerable to overflow (CWE-120)
         char localBuffer[32];
-        
         // Security: Unbounded strcpy call
         strcpy(localBuffer, userInput);
-        
+
         // Style: Legacy NULL pointer comparison
         int* debugHandle = NULL;
         if (debugHandle == NULL) {
             std::cout << "Debug handle unassigned" << std::endl;
         }
-        
+
         // Maintainability: Raw new allocation without RAII wrapper
         int* rawData = new int[100];
     }

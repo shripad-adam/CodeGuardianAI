@@ -1,6 +1,6 @@
 """MongoDB Document model for code reviews."""
 from datetime import datetime, timezone
-from typing import Dict, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -22,6 +22,32 @@ class CodeReviewSummary(BaseModel):
     ai_analysis_count: int = 0
 
 
+class CodeMetricsSummary(BaseModel):
+    cyclomatic_complexity_avg: float = 1.0
+    max_cyclomatic_complexity: int = 1
+    function_count: int = 0
+    high_complexity_functions: List[Dict[str, Any]] = Field(default_factory=list)
+    duplication_percentage: float = 0.0
+    duplicate_blocks_count: int = 0
+    duplicate_blocks: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class ScorePillarBreakdown(BaseModel):
+    pillar: str
+    weight: float
+    score: int
+    deductions: List[str] = Field(default_factory=list)
+
+
+class ActionableRecommendation(BaseModel):
+    priority: str  # P0 - Critical, P1 - High, P2 - Medium, P3 - Low
+    title: str
+    category: str
+    description: str
+    impact: str
+    action_steps: List[str] = Field(default_factory=list)
+
+
 class CodeReviewInDB(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -29,12 +55,18 @@ class CodeReviewInDB(BaseModel):
     user_id: str
     title: str = "Untitled Review"
     language: str
+    project_type: str = "generic"
+    detected_frameworks: List[str] = Field(default_factory=list)
+    file_name: Optional[str] = None
     code_snippet: str
     code_hash: str
     line_count: int
     status: str = "completed"  # pending, analyzing, completed, failed
     scores: CodeReviewScores = Field(default_factory=CodeReviewScores)
     score_explanation: str = "No issues detected. Code adheres to quality baselines."
+    score_breakdown: List[ScorePillarBreakdown] = Field(default_factory=list)
+    metrics: CodeMetricsSummary = Field(default_factory=CodeMetricsSummary)
+    recommendations: List[ActionableRecommendation] = Field(default_factory=list)
     summary: CodeReviewSummary = Field(default_factory=CodeReviewSummary)
     duration_ms: int = 0
     error_message: Optional[str] = None

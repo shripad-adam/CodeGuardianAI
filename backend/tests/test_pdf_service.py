@@ -99,3 +99,37 @@ def test_pdf_download_endpoint(client):
     assert pdf_res.headers["content-type"] == "application/pdf"
     assert "attachment" in pdf_res.headers["content-disposition"]
     assert pdf_res.content.startswith(b"%PDF-")
+
+
+def test_pdf_escapes_xml_brackets_and_renders_metrics():
+    review_sample = {
+        "title": "React <XSS> & MERN Audit",
+        "language": "react",
+        "project_type": "react",
+        "detected_frameworks": ["React.js", "React Hooks"],
+        "line_count": 20,
+        "created_at": datetime.now(timezone.utc),
+        "scores": {"overall": 70, "correctness": 80, "security": 50, "performance": 75, "maintainability": 85, "readability": 80},
+        "score_explanation": "Score < 80 due to XSS & hooks.",
+        "metrics": {"cyclomatic_complexity_avg": 2.5, "max_cyclomatic_complexity": 6, "duplication_percentage": 0.0, "duplicate_blocks_count": 0},
+        "recommendations": [{"priority": "P0 - Critical", "title": "Fix XSS & Sanitize HTML", "description": "Use DOMPurify before <div />."}],
+        "summary": {"total_issues": 1, "critical_count": 1, "warning_count": 0, "info_count": 0, "static_analysis_count": 1, "ai_analysis_count": 0},
+    }
+    findings_sample = [
+        {
+            "file_name": "Profile.jsx",
+            "title": "Unsafe <div dangerouslySetInnerHTML>",
+            "category": "security",
+            "severity": "critical",
+            "source": "static_analyzer",
+            "analyzer_name": "react-rule-engine",
+            "line_start": 12,
+            "code_snippet": "<div dangerouslySetInnerHTML={{ __html: bio & name }} />",
+            "description": "Raw HTML <script> injection risk.",
+            "why_it_matters": "Allows XSS when user input contains <script> & event handlers.",
+            "suggested_fix": "Render {bio} safely.",
+            "corrected_snippet": "<div>{bio}</div>",
+        }
+    ]
+    pdf_buf = PdfService.generate_review_pdf(review_sample, findings_sample)
+    assert pdf_buf.getvalue().startswith(b"%PDF-")

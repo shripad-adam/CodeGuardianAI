@@ -9,6 +9,10 @@ import { NewReviewPage } from './pages/NewReviewPage';
 import { ReviewDetailPage } from './pages/ReviewDetailPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { GitHubReposPage } from './pages/GitHubReposPage';
+import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
+import { RepoAnalysisDetailPage } from './pages/RepoAnalysisDetailPage';
+import { RepoComparePage } from './pages/RepoComparePage';
 
 // Protected Route Guard
 const ProtectedRoute = ({ children }) => {
@@ -90,6 +94,38 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/github"
+        element={
+          <ProtectedRoute>
+            <GitHubReposPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/github/callback"
+        element={
+          <ProtectedRoute>
+            <GitHubCallbackPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/github/analyses/:id"
+        element={
+          <ProtectedRoute>
+            <RepoAnalysisDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/github/compare"
+        element={
+          <ProtectedRoute>
+            <RepoComparePage />
           </ProtectedRoute>
         }
       />

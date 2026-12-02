@@ -1,12 +1,14 @@
 """Google Gemini AI integration service for structured code review and optimization."""
+import asyncio
 import json
 import logging
 import re
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from google import genai
 from pydantic import BaseModel, Field, ValidationError
 
 from app.config import settings
+from app.models.review import CodeMetricsSummary
 from app.services.static_analysis.base_analyzer import StaticFinding
 
 logger = logging.getLogger("codeguardian.ai")
@@ -64,29 +66,45 @@ class AIService:
         self,
         code: str,
         language: str,
-        static_findings: List[StaticFinding]
+        static_findings: List[StaticFinding],
+        project_type: Optional[str] = None,
+        detected_frameworks: Optional[List[str]] = None,
+        metrics: Optional[CodeMetricsSummary] = None,
+        file_name: Optional[str] = None,
     ) -> AIReviewResult:
         """
-        Sends code and static analysis context to Gemini for deep semantic review.
-        Validates response via Pydantic AIReviewResult schema.
+        Sends code, static analysis context, and complexity/duplication metrics to Gemini
+        for deep semantic review. Runs blocking SDK calls in a worker thread.
         Falls back to intelligent local synthesis if Gemini is unconfigured or unreachable.
         """
+        proj = project_type or language
+        fws = detected_frameworks or []
+
         if not self.is_configured():
             logger.info("Gemini API key is not configured. Utilizing local synthesis engine.")
-            return self._generate_intelligent_fallback(code, language, static_findings)
+            return self._generate_intelligent_fallback(code, language, static_findings, project_type=proj)
 
-        prompt = self._build_review_prompt(code, language, static_findings)
+        prompt = self._build_review_prompt(
+            code,
+            language,
+            static_findings,
+            project_type=proj,
+            detected_frameworks=fws,
+            metrics=metrics,
+            file_name=file_name,
+        )
 
-        # Attempt call to Gemini with a retry for temporary 503/429 spikes
+        # Attempt call to Gemini with non-blocking thread execution and retry for temporary 503/429 spikes
         for attempt in range(2):
             try:
-                response = self.client.models.generate_content(
+                response = await asyncio.to_thread(
+                    self.client.models.generate_content,
                     model=settings.GEMINI_MODEL,
                     contents=prompt,
                     config={
                         "response_mime_type": "application/json",
                         "temperature": 0.2,
-                    }
+                    },
                 )
 
                 raw_text = response.text or "{}"
@@ -103,30 +121,92 @@ class AIService:
                 logger.warning(f"Gemini API attempt {attempt + 1} failed: {err_msg}")
                 if "503" in err_msg or "UNAVAILABLE" in err_msg or "429" in err_msg:
                     if attempt == 0:
-                        import time
-                        time.sleep(1.5)
+                        await asyncio.sleep(1.5)
                         continue
                 logger.error(f"Gemini API request failed: {api_exc}. Utilizing fallback engine.")
                 break
 
-        return self._generate_intelligent_fallback(code, language, static_findings)
+        return self._generate_intelligent_fallback(code, language, static_findings, project_type=proj)
+
+    async def summarize_repository(
+        self,
+        repo_full_name: str,
+        project_type: str,
+        frameworks: List[str],
+        files_scanned: int,
+        top_findings: List[Dict[str, Any]],
+        metrics: CodeMetricsSummary,
+    ) -> str:
+        """Generate a concise AI executive architectural summary for a scanned GitHub repository."""
+        fallback_summary = (
+            f"Automated audit of '{repo_full_name}' ({project_type.upper()}) scanned {files_scanned} file(s). "
+            f"Average cyclomatic complexity is {metrics.cyclomatic_complexity_avg} (peak {metrics.max_cyclomatic_complexity}) "
+            f"with {metrics.duplication_percentage}% detected code duplication and {len(top_findings)} prioritized finding(s)."
+        )
+        if not self.is_configured():
+            return fallback_summary
+
+        findings_text = "\n".join(
+            f"- [{f.get('severity', 'minor').upper()}] {f.get('file_path')}:{f.get('line_start') or '?'} - {f.get('title')}"
+            for f in top_findings[:15]
+        ) or "No critical or major static findings detected."
+
+        prompt = f"""You are CodeGuardian AI, a Principal Software Architect.
+Write a concise 3-4 sentence executive code audit summary for repository '{repo_full_name}'.
+Project Type: {project_type}
+Frameworks: {', '.join(frameworks) if frameworks else 'Standard'}
+Files Scanned: {files_scanned}
+Avg Cyclomatic Complexity: {metrics.cyclomatic_complexity_avg} (Max: {metrics.max_cyclomatic_complexity})
+Duplication: {metrics.duplication_percentage}%
+Top Static Findings:
+{findings_text}
+
+Reply with plain text only (3-4 crisp technical sentences highlighting main risks and refactoring priorities)."""
+
+        try:
+            response = await asyncio.to_thread(
+                self.client.models.generate_content,
+                model=settings.GEMINI_MODEL,
+                contents=prompt,
+                config={"temperature": 0.2},
+            )
+            text = (response.text or "").strip()
+            return text if len(text) > 20 else fallback_summary
+        except Exception as exc:
+            logger.warning(f"Gemini repo summary fallback triggered: {exc}")
+            return fallback_summary
 
     def _build_review_prompt(
         self,
         code: str,
         language: str,
-        static_findings: List[StaticFinding]
+        static_findings: List[StaticFinding],
+        project_type: str = "generic",
+        detected_frameworks: Optional[List[str]] = None,
+        metrics: Optional[CodeMetricsSummary] = None,
+        file_name: Optional[str] = None,
     ) -> str:
-        """Constructs an exhaustive prompt chaining deterministic findings with the LLM."""
+        """Constructs an exhaustive prompt chaining deterministic findings and metrics with the LLM."""
         static_summary = []
         for f in static_findings:
             static_summary.append(
-                f"- [{f.severity.upper()}] Line {f.line or '?'}: {f.title} ({f.rule_id}) - {f.message}"
+                f"- [{f.severity.upper()}] Line {f.line or '?'} ({f.source_tool}): {f.title} ({f.rule_id}) - {f.message}"
             )
         static_text = "\n".join(static_summary) if static_summary else "No deterministic static issues confirmed."
+        fw_text = ", ".join(detected_frameworks) if detected_frameworks else project_type
+        metrics_text = (
+            f"Avg Cyclomatic Complexity: {metrics.cyclomatic_complexity_avg}, "
+            f"Max Complexity: {metrics.max_cyclomatic_complexity}, "
+            f"Code Duplication: {metrics.duplication_percentage}%"
+            if metrics else "Not computed"
+        )
 
         return f"""You are CodeGuardian AI, an elite Principal Software Architect and Cybersecurity Specialist.
-Perform an in-depth code review and optimization for the following {language} code.
+Perform an in-depth code review and optimization for the following source code.
+Project Type: {project_type.upper()}
+Detected Stack / Frameworks: {fw_text}
+File Name: {file_name or 'snippet'}
+Complexity & Duplication Metrics: {metrics_text}
 
 ---
 ### INPUT SOURCE CODE ({language}):
@@ -141,12 +221,12 @@ Perform an in-depth code review and optimization for the following {language} co
 ---
 ### INSTRUCTIONS:
 1. Do NOT duplicate the exact static analyzer findings listed above. Instead, reason about:
-   - Deep logical bugs and unexpected edge cases (e.g., division by zero, off-by-one, race conditions, null pointer dereferencing).
-   - High-impact security vulnerabilities (OWASP Top 10, CWE patterns, injection, insecure crypto, unvalidated inputs).
-   - Algorithmic and memory performance bottlenecks (high time/space complexity, redundant operations, resource leaks).
-   - Architectural maintainability and code smells.
+   - Deep logical bugs and unexpected edge cases (e.g., division by zero, off-by-one, race conditions, null pointer dereferencing, stale React hooks/closures, async promise leaks).
+   - High-impact security vulnerabilities (OWASP Top 10, CWE patterns, SQL/NoSQL injection, XSS, command injection, insecure crypto, buffer overflows, unvalidated inputs).
+   - Algorithmic and memory performance bottlenecks (high time/space complexity, redundant re-renders, blocking sync I/O, N+1 queries, memory leaks).
+   - Code readability, maintainability, high cyclomatic complexity, and duplicate logic refactoring.
 2. Produce a complete, refactored, and optimized version of the code that resolves detected issues.
-3. Every finding must explicitly state why the problem matters and offer concrete actionable guidance.
+3. Every finding must explicitly state why the problem matters and offer concrete actionable guidance with accurate line numbers.
 4. If an issue is inferential rather than 100% proven by compiler AST, consider it a potential issue.
 
 ### STRICT OUTPUT FORMAT:
@@ -193,7 +273,8 @@ You MUST reply with ONLY a single valid JSON object adhering to this schema:
         self,
         code: str,
         language: str,
-        static_findings: List[StaticFinding]
+        static_findings: List[StaticFinding],
+        project_type: Optional[str] = None,
     ) -> AIReviewResult:
         """
         Intelligent local synthesis engine that produces structured review output

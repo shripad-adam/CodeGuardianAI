@@ -27,6 +27,8 @@ class UserResponse(BaseModel):
     avatar_url: Optional[str] = None
     role: str
     settings: UserSettings
+    github_connected: bool = False
+    github_username: Optional[str] = None
     created_at: datetime
 
 

@@ -43,6 +43,24 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
+    # GitHub OAuth & Repository Integration
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_REDIRECT_URI: str = "http://localhost:5173/github/callback"
+    GITHUB_TOKEN_ENCRYPTION_KEY: str = ""
+
+    # Repository Scan Guardrails (Protection against oversized/malicious repositories)
+    MAX_REPO_FILES: int = 120
+    MAX_REPO_FILE_SIZE_BYTES: int = 250_000
+    MAX_REPO_TOTAL_BYTES: int = 12_000_000
+
+    # Optional External Static Analyzer Binary Overrides
+    PMD_PATH: str = ""
+    SPOTBUGS_PATH: str = ""
+    CPPCHECK_PATH: str = ""
+    CLANG_TIDY_PATH: str = ""
+    ESLINT_PATH: str = ""
+
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = 60
 

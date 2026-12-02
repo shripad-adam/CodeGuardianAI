@@ -10,6 +10,16 @@ class UserSettings(BaseModel):
     email_notifications: bool = True
 
 
+class GitHubConnectionInDB(BaseModel):
+    github_id: int
+    github_username: str
+    avatar_url: Optional[str] = None
+    encrypted_access_token: str
+    scope: Optional[str] = None
+    auth_mode: str = "oauth"  # oauth | pat
+    connected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class UserInDB(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -22,5 +32,6 @@ class UserInDB(BaseModel):
     role: str = "developer"  # developer, lead, admin
     is_active: bool = True
     settings: UserSettings = Field(default_factory=UserSettings)
+    github: Optional[GitHubConnectionInDB] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

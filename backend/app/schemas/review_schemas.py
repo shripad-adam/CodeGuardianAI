@@ -2,13 +2,23 @@
 from datetime import datetime
 from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field
-from app.models.review import CodeReviewScores, CodeReviewSummary
+from app.models.review import (
+    ActionableRecommendation,
+    CodeMetricsSummary,
+    CodeReviewScores,
+    CodeReviewSummary,
+    ScorePillarBreakdown,
+)
 from app.schemas.finding_schemas import ReviewFindingResponse
 
 
 class ReviewSubmissionRequest(BaseModel):
-    code: str = Field(min_length=1, max_length=50000, description="Source code text to analyze")
-    language: str = Field(description="Programming language: python, javascript, java, cpp")
+    code: str = Field(min_length=1, max_length=100000, description="Source code text to analyze")
+    language: str = Field(
+        default="auto",
+        description="Project type / language: auto, java, python, javascript, react, nodejs, c, cpp, mern"
+    )
+    file_name: Optional[str] = Field(default=None, max_length=255)
     title: Optional[str] = Field(default="Untitled", max_length=150)
 
 
@@ -34,11 +44,17 @@ class ReviewDetailResponse(BaseModel):
     user_id: str
     title: str
     language: str
+    project_type: str = "generic"
+    detected_frameworks: List[str] = Field(default_factory=list)
+    file_name: Optional[str] = None
     code_snippet: str
     line_count: int
     status: str
     scores: CodeReviewScores
     score_explanation: str
+    score_breakdown: List[ScorePillarBreakdown] = Field(default_factory=list)
+    metrics: CodeMetricsSummary = Field(default_factory=CodeMetricsSummary)
+    recommendations: List[ActionableRecommendation] = Field(default_factory=list)
     summary: CodeReviewSummary
     duration_ms: int
     findings: List[ReviewFindingResponse] = Field(default_factory=list)
@@ -52,6 +68,7 @@ class ReviewListItemResponse(BaseModel):
     id: str
     title: str
     language: str
+    project_type: str = "generic"
     line_count: int
     status: str
     overall_score: int

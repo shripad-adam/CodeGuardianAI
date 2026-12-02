@@ -141,6 +141,8 @@ class MockAsyncDatabase:
         self.code_reviews = MockAsyncCollection()
         self.review_findings = MockAsyncCollection()
         self.optimized_code = MockAsyncCollection()
+        self.repo_analyses = MockAsyncCollection()
+        self.repo_file_results = MockAsyncCollection()
 
 
 @pytest.fixture

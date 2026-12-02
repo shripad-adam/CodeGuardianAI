@@ -100,16 +100,7 @@ class AuthService:
         user_id_str = str(user_doc["_id"])
         token = create_access_token(data={"sub": user_id_str, "role": user_doc.get("role", "developer")})
 
-        user_resp = UserResponse(
-            id=user_id_str,
-            username=user_doc["username"],
-            email=user_doc["email"],
-            full_name=user_doc.get("full_name"),
-            avatar_url=user_doc.get("avatar_url"),
-            role=user_doc.get("role", "developer"),
-            settings=UserSettings(**user_doc.get("settings", {})),
-            created_at=user_doc.get("created_at", datetime.now(timezone.utc)),
-        )
+        user_resp = AuthService.user_doc_to_response(user_doc)
 
         return TokenResponse(
             access_token=token,
@@ -121,6 +112,7 @@ class AuthService:
     @staticmethod
     def user_doc_to_response(user_doc: dict) -> UserResponse:
         """Helper to transform Mongo dict to Pydantic UserResponse."""
+        gh = user_doc.get("github") or {}
         return UserResponse(
             id=str(user_doc["_id"]),
             username=user_doc["username"],
@@ -129,6 +121,8 @@ class AuthService:
             avatar_url=user_doc.get("avatar_url"),
             role=user_doc.get("role", "developer"),
             settings=UserSettings(**user_doc.get("settings", {})),
+            github_connected=bool(gh.get("encrypted_access_token")),
+            github_username=gh.get("github_username"),
             created_at=user_doc.get("created_at", datetime.now(timezone.utc)),
         )
 

@@ -8,14 +8,17 @@ import {
   LogOut,
   ShieldAlert,
   Sparkles,
+  Github,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
-export const Sidebar = () => {
+export const Sidebar = ({ isOpen = false, onClose }) => {
   const { logout, user } = useAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    if (onClose) onClose();
     logout();
     navigate('/login');
   };
@@ -23,31 +26,54 @@ export const Sidebar = () => {
   const navItems = [
     { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
     { name: 'New Review', path: '/reviews/new', icon: Code2 },
+    { name: 'GitHub Repos', path: '/github', icon: Github },
     { name: 'Review History', path: '/history', icon: History },
     { name: 'User Profile', path: '/profile', icon: User },
   ];
 
+  const handleNavClick = () => {
+    if (onClose) onClose();
+  };
+
   return (
-    <aside className="w-64 bg-[#121522] border-r border-[#202538] flex flex-col justify-between h-screen sticky top-0">
-      <div>
+    <aside
+      className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] lg:w-64 bg-[#121522] border-r border-[#202538] flex flex-col justify-between h-full lg:h-screen lg:sticky lg:top-0 transform transition-transform duration-300 ease-in-out shadow-2xl lg:shadow-none ${
+        isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+      }`}
+      aria-label="Sidebar navigation"
+    >
+      <div className="flex-1 overflow-y-auto">
         {/* Brand Header */}
-        <div className="p-6 border-b border-[#202538] flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-            <ShieldAlert className="w-6 h-6 text-white" />
+        <div className="p-5 sm:p-6 border-b border-[#202538] flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 flex-shrink-0">
+              <ShieldAlert className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="font-bold text-white text-base tracking-wide flex items-center gap-1.5">
+                CodeGuardian <span className="text-cyan-400 font-mono text-xs px-1 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">AI</span>
+              </h1>
+              <p className="text-[11px] text-slate-400 font-medium">Intelligent Code Review</p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-white text-base tracking-wide flex items-center gap-1.5">
-              CodeGuardian <span className="text-cyan-400 font-mono text-xs px-1 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">AI</span>
-            </h1>
-            <p className="text-[11px] text-slate-400 font-medium">Intelligent Code Review</p>
-          </div>
+
+          {/* Close button on mobile / tablet */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="lg:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1e2336] transition-colors"
+            aria-label="Close navigation sidebar"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Quick Launch CTA */}
         <div className="p-4">
           <NavLink
             to="/reviews/new"
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-sm shadow-lg shadow-cyan-500/20 transition-all duration-200"
+            onClick={handleNavClick}
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-sm shadow-lg shadow-cyan-500/20 transition-all duration-200 min-h-[44px]"
           >
             <Sparkles className="w-4 h-4" />
             <span>Review Code</span>
@@ -62,15 +88,16 @@ export const Sidebar = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onClick={handleNavClick}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  `flex items-center gap-3 px-3.5 py-3 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
                     isActive
                       ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-[#1a1f30]'
                   }`
                 }
               >
-                <Icon className="w-4 h-4" />
+                <Icon className="w-4 h-4 flex-shrink-0" />
                 <span>{item.name}</span>
               </NavLink>
             );
@@ -79,10 +106,10 @@ export const Sidebar = () => {
       </div>
 
       {/* User Info & Logout Footer */}
-      <div className="p-4 border-t border-[#202538]">
+      <div className="p-4 border-t border-[#202538] bg-[#121522]">
         <div className="flex items-center justify-between mb-3 px-2">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm font-semibold text-cyan-400">
+            <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm font-semibold text-cyan-400 flex-shrink-0">
               {user?.username?.[0]?.toUpperCase() || 'U'}
             </div>
             <div className="truncate">
@@ -94,7 +121,7 @@ export const Sidebar = () => {
 
         <button
           onClick={handleLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors min-h-[44px]"
         >
           <LogOut className="w-4 h-4" />
           <span>Sign Out</span>
