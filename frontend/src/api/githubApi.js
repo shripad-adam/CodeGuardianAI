@@ -6,16 +6,6 @@ export const githubApi = {
     return response.data;
   },
 
-  getAuthUrl: async () => {
-    const response = await axiosClient.get('/github/auth/url');
-    return response.data;
-  },
-
-  completeCallback: async (code, state) => {
-    const response = await axiosClient.post('/github/auth/callback', { code, state });
-    return response.data;
-  },
-
   connectWithPat: async (token) => {
     const response = await axiosClient.post('/github/auth/pat', { token });
     return response.data;

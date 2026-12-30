@@ -78,11 +78,15 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
             }
         )
     if isinstance(exc, RuntimeError) and "Database is not connected" in str(exc):
+        detail = (
+            "MongoDB Atlas rejected the connection (TLS/IP Access List check). "
+            "Add your current IP address in MongoDB Atlas Network Access and try again."
+            if "Network Access" in str(exc) or "TLS" in str(exc)
+            else "The database service is currently unavailable. Please verify your MongoDB connection and try again."
+        )
         return JSONResponse(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            content={
-                "detail": "The database service is currently unavailable. Please try again in a few moments."
-            }
+            content={"detail": detail}
         )
     logger.error(f"Unhandled exception during {request.method} {request.url.path}: {exc}", exc_info=True)
     return JSONResponse(

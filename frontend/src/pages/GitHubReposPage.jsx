@@ -86,16 +86,6 @@ export const GitHubReposPage = () => {
     }
   };
 
-  const handleOAuthConnect = async () => {
-    setError('');
-    try {
-      const res = await githubApi.getAuthUrl();
-      window.location.href = res.authorize_url;
-    } catch (err) {
-      setError(getFriendlyErrorMessage(err, 'Unable to initiate GitHub OAuth sign-in. Please verify server OAuth settings or connect with a Personal Access Token.'));
-    }
-  };
-
   const handlePatConnect = async (e) => {
     e.preventDefault();
     if (!patInput.trim()) return;
@@ -117,7 +107,7 @@ export const GitHubReposPage = () => {
     if (!window.confirm('Disconnect your GitHub account?')) return;
     try {
       await githubApi.disconnect();
-      setStatus({ connected: false, oauth_configured: status?.oauth_configured });
+      setStatus({ connected: false });
       setRepos([]);
       setSelectedRepo(null);
       setRepoDetails(null);
@@ -249,65 +239,40 @@ export const GitHubReposPage = () => {
 
       {/* Not Connected Card */}
       {!status?.connected ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-[#141724] border border-[#23283b] rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                <Github className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-white text-base">GitHub OAuth Authentication</h3>
-                <p className="text-xs text-slate-400">Authorize read-only access to public & private repositories</p>
-              </div>
+        <div className="max-w-xl mx-auto bg-[#141724] border border-[#23283b] rounded-2xl p-5 sm:p-6 space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+              <KeyRound className="w-5 h-5" />
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Tokens are encrypted at rest with Fernet AES encryption on the backend and are never exposed to the browser or used to execute untrusted code.
-            </p>
+            <div>
+              <h3 className="font-semibold text-white text-base">Connect with GitHub Access Token</h3>
+              <p className="text-xs text-slate-400">Read-only access to public &amp; private repositories via Personal Access Token</p>
+            </div>
+          </div>
+
+          <p className="text-xs text-slate-400 leading-relaxed">
+            Tokens are encrypted at rest with Fernet AES encryption on the backend, never exposed back to the browser, and never used to execute repository code.
+            For private repositories, grant the <code className="text-cyan-300">repo</code> scope (classic) or read-only <code className="text-cyan-300">Contents</code> permission (fine-grained).
+          </p>
+
+          <form onSubmit={handlePatConnect} className="space-y-3">
+            <input
+              type="password"
+              value={patInput}
+              onChange={(e) => setPatInput(e.target.value)}
+              placeholder="ghp_xxxxxxxxxxxxxxxxxxxx or github_pat_..."
+              className="w-full px-3.5 py-2.5 bg-[#0f111a] border border-[#252b3f] rounded-lg text-white text-xs font-mono placeholder-slate-500 focus:outline-none focus:border-cyan-500 min-h-[42px]"
+              required
+            />
             <button
-              type="button"
-              onClick={handleOAuthConnect}
-              className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 min-h-[42px]"
+              type="submit"
+              disabled={connecting}
+              className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-medium text-xs sm:text-sm shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 min-h-[42px]"
             >
-              <Github className="w-4 h-4" />
-              <span>Connect with GitHub OAuth</span>
+              <KeyRound className="w-4 h-4" />
+              <span>{connecting ? 'Verifying Token...' : 'Verify & Connect Token'}</span>
             </button>
-            {!status?.oauth_configured && (
-              <p className="text-[11px] text-amber-400/90">
-                Tip: To enable OAuth redirect, set <code>GITHUB_CLIENT_ID</code> and <code>GITHUB_CLIENT_SECRET</code> in <code>backend/.env</code>, or use a Personal Access Token on the right.
-              </p>
-            )}
-          </div>
-
-          <div className="bg-[#141724] border border-[#23283b] rounded-2xl p-5 sm:p-6 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-                <KeyRound className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-white text-base">Connect with Personal Access Token</h3>
-                <p className="text-xs text-slate-400">Instant read-only authentication using a fine-grained or classic PAT</p>
-              </div>
-            </div>
-
-            <form onSubmit={handlePatConnect} className="space-y-3">
-              <input
-                type="password"
-                value={patInput}
-                onChange={(e) => setPatInput(e.target.value)}
-                placeholder="ghp_xxxxxxxxxxxxxxxxxxxx or github_pat_..."
-                className="w-full px-3.5 py-2.5 bg-[#0f111a] border border-[#252b3f] rounded-lg text-white text-xs font-mono placeholder-slate-500 focus:outline-none focus:border-cyan-500 min-h-[42px]"
-                required
-              />
-              <button
-                type="submit"
-                disabled={connecting}
-                className="w-full py-2.5 px-4 rounded-lg bg-[#1c2235] hover:bg-[#252c44] border border-purple-500/30 text-purple-300 font-medium text-xs sm:text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50 min-h-[42px]"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span>{connecting ? 'Verifying Token...' : 'Verify & Connect Token'}</span>
-              </button>
-            </form>
-          </div>
+          </form>
         </div>
       ) : (
         /* Connected Workspace: Repo Selector + Inspector */

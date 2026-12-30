@@ -8,9 +8,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from app.core.dependencies import get_current_user, get_db
 from app.core.rate_limiter import limiter
 from app.schemas.github_schemas import (
-    GitHubAuthUrlResponse,
     GitHubBranchItem,
-    GitHubOAuthCallbackRequest,
     GitHubPATConnectRequest,
     GitHubRepoDetailsResponse,
     GitHubRepoItem,
@@ -38,34 +36,6 @@ async def get_github_status(
     db: AsyncIOMotorDatabase = Depends(get_db),
 ):
     return await GitHubService.get_connection_status(db, str(current_user["_id"]))
-
-
-@router.get(
-    "/auth/url",
-    response_model=GitHubAuthUrlResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Generate GitHub OAuth authorization URL with CSRF state",
-)
-async def get_github_auth_url(
-    current_user: dict = Depends(get_current_user),
-):
-    return GitHubService.generate_oauth_authorize_url(str(current_user["_id"]))
-
-
-@router.post(
-    "/auth/callback",
-    response_model=GitHubStatusResponse,
-    status_code=status.HTTP_200_OK,
-    summary="Complete GitHub OAuth code exchange and securely store encrypted token",
-)
-async def github_oauth_callback(
-    payload: GitHubOAuthCallbackRequest,
-    current_user: dict = Depends(get_current_user),
-    db: AsyncIOMotorDatabase = Depends(get_db),
-):
-    return await GitHubService.complete_oauth_callback(
-        db, str(current_user["_id"]), code=payload.code, state=payload.state
-    )
 
 
 @router.post(

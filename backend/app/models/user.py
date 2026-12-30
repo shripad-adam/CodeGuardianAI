@@ -16,7 +16,7 @@ class GitHubConnectionInDB(BaseModel):
     avatar_url: Optional[str] = None
     encrypted_access_token: str
     scope: Optional[str] = None
-    auth_mode: str = "oauth"  # oauth | pat
+    auth_mode: str = "pat"
     connected_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

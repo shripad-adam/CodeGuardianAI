@@ -1,10 +1,9 @@
-"""Secure GitHub OAuth & REST API client service (read-only repository access)."""
+"""Secure GitHub Personal Access Token & REST API client service (read-only repository access)."""
 import base64
 import logging
 import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlencode
 
 import httpx
 from bson import ObjectId
@@ -17,13 +16,10 @@ from app.core.exceptions import (
     ValidationException,
 )
 from app.core.security import (
-    create_oauth_state_token,
     decrypt_secret,
     encrypt_secret,
-    verify_oauth_state_token,
 )
 from app.schemas.github_schemas import (
-    GitHubAuthUrlResponse,
     GitHubBranchItem,
     GitHubRepoDetailsResponse,
     GitHubRepoItem,
@@ -35,8 +31,6 @@ from app.services.static_analysis.project_detector import ProjectDetector
 logger = logging.getLogger("codeguardian.github")
 
 GITHUB_API_BASE = "https://api.github.com"
-GITHUB_OAUTH_AUTHORIZE = "https://github.com/login/oauth/authorize"
-GITHUB_OAUTH_TOKEN = "https://github.com/login/oauth/access_token"
 
 SLUG_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
 BRANCH_PATTERN = re.compile(r"^[A-Za-z0-9._/\-]+$")
@@ -59,7 +53,7 @@ MANIFEST_FILENAMES = {
 
 
 class GitHubService:
-    """Handles GitHub OAuth, encrypted token storage, repo/branch browsing, and safe file reading."""
+    """Handles GitHub PAT authentication, encrypted token storage, repo/branch browsing, and safe file reading."""
 
     @staticmethod
     def validate_slug(value: str, field_name: str = "identifier") -> str:
@@ -108,74 +102,17 @@ class GitHubService:
     ) -> GitHubStatusResponse:
         user_doc = await db.users.find_one({"_id": ObjectId(user_id)})
         gh = (user_doc or {}).get("github") or {}
-        oauth_configured = bool(settings.GITHUB_CLIENT_ID and settings.GITHUB_CLIENT_SECRET)
 
         if not gh.get("encrypted_access_token"):
-            return GitHubStatusResponse(
-                connected=False,
-                oauth_configured=oauth_configured,
-            )
+            return GitHubStatusResponse(connected=False)
 
         return GitHubStatusResponse(
             connected=True,
-            oauth_configured=oauth_configured,
             github_username=gh.get("github_username"),
             avatar_url=gh.get("avatar_url"),
-            auth_mode=gh.get("auth_mode", "oauth"),
+            auth_mode=gh.get("auth_mode", "pat"),
             connected_at=gh.get("connected_at"),
         )
-
-    @classmethod
-    def generate_oauth_authorize_url(cls, user_id: str) -> GitHubAuthUrlResponse:
-        if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
-            raise ValidationException(
-                "GitHub OAuth is not configured on the server (missing GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET). "
-                "Add them to backend/.env or connect using a GitHub Personal Access Token."
-            )
-        state = create_oauth_state_token(user_id)
-        params = urlencode({
-            "client_id": settings.GITHUB_CLIENT_ID,
-            "redirect_uri": settings.GITHUB_REDIRECT_URI,
-            "scope": "repo read:user",
-            "state": state,
-        })
-        return GitHubAuthUrlResponse(
-            authorize_url=f"{GITHUB_OAUTH_AUTHORIZE}?{params}",
-            state=state,
-        )
-
-    @classmethod
-    async def complete_oauth_callback(
-        cls, db: AsyncIOMotorDatabase, user_id: str, code: str, state: str
-    ) -> GitHubStatusResponse:
-        verify_oauth_state_token(state, expected_user_id=user_id)
-
-        if not settings.GITHUB_CLIENT_ID or not settings.GITHUB_CLIENT_SECRET:
-            raise ValidationException("GitHub OAuth credentials are missing in server configuration.")
-
-        async with httpx.AsyncClient(timeout=20.0) as client:
-            token_res = await client.post(
-                GITHUB_OAUTH_TOKEN,
-                headers={"Accept": "application/json"},
-                json={
-                    "client_id": settings.GITHUB_CLIENT_ID,
-                    "client_secret": settings.GITHUB_CLIENT_SECRET,
-                    "code": code,
-                    "redirect_uri": settings.GITHUB_REDIRECT_URI,
-                },
-            )
-            if token_res.status_code != 200:
-                raise ExternalServiceException("GitHub OAuth", f"Token exchange failed ({token_res.status_code}).")
-
-            token_data = token_res.json()
-            access_token = token_data.get("access_token")
-            if not access_token:
-                err_desc = token_data.get("error_description") or token_data.get("error") or "OAuth code invalid or expired."
-                raise AuthenticationException(f"GitHub OAuth failed: {err_desc}")
-
-            scope = token_data.get("scope", "repo read:user")
-
-        return await cls._save_verified_github_token(db, user_id, access_token, scope=scope, auth_mode="oauth")
 
     @classmethod
     async def connect_with_pat(
@@ -216,7 +153,6 @@ class GitHubService:
 
         return GitHubStatusResponse(
             connected=True,
-            oauth_configured=bool(settings.GITHUB_CLIENT_ID and settings.GITHUB_CLIENT_SECRET),
             github_username=gh_doc["github_username"],
             avatar_url=gh_doc["avatar_url"],
             auth_mode=auth_mode,

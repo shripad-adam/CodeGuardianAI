@@ -43,10 +43,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
-    # GitHub OAuth & Repository Integration
-    GITHUB_CLIENT_ID: str = ""
-    GITHUB_CLIENT_SECRET: str = ""
-    GITHUB_REDIRECT_URI: str = "http://localhost:5173/github/callback"
+    # GitHub Repository Integration (Personal Access Token encryption)
     GITHUB_TOKEN_ENCRYPTION_KEY: str = ""
 
     # Repository Scan Guardrails (Protection against oversized/malicious repositories)

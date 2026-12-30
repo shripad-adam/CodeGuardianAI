@@ -13,21 +13,10 @@ from app.models.review import (
 
 class GitHubStatusResponse(BaseModel):
     connected: bool
-    oauth_configured: bool = False
     github_username: Optional[str] = None
     avatar_url: Optional[str] = None
     auth_mode: Optional[str] = None
     connected_at: Optional[datetime] = None
-
-
-class GitHubAuthUrlResponse(BaseModel):
-    authorize_url: str
-    state: str
-
-
-class GitHubOAuthCallbackRequest(BaseModel):
-    code: str = Field(min_length=1)
-    state: str = Field(min_length=1)
 
 
 class GitHubPATConnectRequest(BaseModel):

@@ -10,7 +10,6 @@ import { ReviewDetailPage } from './pages/ReviewDetailPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { GitHubReposPage } from './pages/GitHubReposPage';
-import { GitHubCallbackPage } from './pages/GitHubCallbackPage';
 import { RepoAnalysisDetailPage } from './pages/RepoAnalysisDetailPage';
 import { RepoComparePage } from './pages/RepoComparePage';
 
@@ -102,14 +101,6 @@ function AppRoutes() {
         element={
           <ProtectedRoute>
             <GitHubReposPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/github/callback"
-        element={
-          <ProtectedRoute>
-            <GitHubCallbackPage />
           </ProtectedRoute>
         }
       />

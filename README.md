@@ -175,10 +175,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES=1440
 GEMINI_API_KEY=""
 GEMINI_MODEL="gemini-3.5-flash-lite"
 
-# GitHub OAuth & Repository Analysis (Optional for OAuth flow; PAT also supported in UI)
-GITHUB_CLIENT_ID=""
-GITHUB_CLIENT_SECRET=""
-GITHUB_REDIRECT_URI="http://localhost:5173/github/callback"
+# GitHub Repository Integration (Personal Access Token encrypted at rest)
 GITHUB_TOKEN_ENCRYPTION_KEY=""
 
 # Repository Guardrails
@@ -248,9 +245,7 @@ npm run dev
 | `DELETE`| `/api/v1/reviews/{id}` | User | Delete review and cascade delete child records |
 | `DELETE`| `/api/v1/reviews` | User | Delete all reviews for current user |
 | `GET` | `/api/v1/analytics/dashboard` | User | Aggregated KPI stats, score distribution & language charts |
-| `GET` | `/api/v1/github/status` | User | Check GitHub OAuth / PAT connection status |
-| `GET` | `/api/v1/github/auth/url` | User | Generate CSRF-protected GitHub OAuth URL |
-| `POST` | `/api/v1/github/auth/callback` | User | Exchange OAuth code & store Fernet-encrypted token |
+| `GET` | `/api/v1/github/status` | User | Check GitHub PAT connection status |
 | `POST` | `/api/v1/github/auth/pat` | User | Verify & securely store encrypted GitHub PAT |
 | `DELETE` | `/api/v1/github/disconnect` | User | Disconnect GitHub and purge stored token |
 | `GET` | `/api/v1/github/repos` | User | List user's accessible GitHub repositories |
@@ -299,7 +294,7 @@ CodeGuardianAI/
 │   │   ├── schemas/                  # Request & Response DTOs (auth, user, review, finding, analytics, github)
 │   │   ├── services/                 # Business logic
 │   │   │   ├── ai_service.py         # Google Gemini integration
-│   │   │   ├── github_service.py     # Encrypted OAuth/PAT & GitHub REST client
+│   │   │   ├── github_service.py     # Encrypted PAT auth & GitHub REST client
 │   │   │   ├── repo_scan_service.py  # Safe multi-file repository scan & commit comparison
 │   │   │   ├── review_service.py     # Code snippet pipeline orchestrator
 │   │   │   ├── scoring_service.py    # 0-100 explainable 5-pillar scoring
@@ -320,7 +315,7 @@ CodeGuardianAI/
 │   │   │   ├── layout/               # Sidebar (with Sign Out confirmation), Topbar, AppLayout
 │   │   │   └── review/               # FindingCard, MetricsAndRecommendations
 │   │   ├── context/                  # AuthContext
-│   │   ├── pages/                    # Dashboard, NewReview, ReviewDetail, GitHubRepos, GitHubCallback,
+│   │   ├── pages/                    # Dashboard, NewReview, ReviewDetail, GitHubRepos,
 │   │   │                             # RepoAnalysisDetail, RepoCompare, History, Profile, Login, Register
 │   │   └── utils/                    # starterCode, errorMessages, repoPromptBuilder
 │   ├── package.json

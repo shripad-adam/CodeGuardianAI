@@ -76,7 +76,7 @@ def _get_fernet() -> Fernet:
 
 
 def encrypt_secret(plaintext: str) -> str:
-    """Encrypt a sensitive token (e.g. GitHub OAuth access token) for database persistence."""
+    """Encrypt a sensitive token (e.g. GitHub Personal Access Token) for database persistence."""
     if not plaintext:
         return ""
     return _get_fernet().encrypt(plaintext.encode("utf-8")).decode("utf-8")
@@ -90,18 +90,3 @@ def decrypt_secret(ciphertext: str) -> str:
         return _get_fernet().decrypt(ciphertext.encode("utf-8")).decode("utf-8")
     except InvalidToken:
         raise AuthenticationException("Your stored GitHub credentials could not be verified. Please reconnect your GitHub account.")
-
-
-def create_oauth_state_token(user_id: str) -> str:
-    """Create a short-lived signed state JWT to prevent CSRF during GitHub OAuth."""
-    return create_access_token(
-        {"sub": user_id, "purpose": "github_oauth_state"},
-        expires_delta=timedelta(minutes=15),
-    )
-
-
-def verify_oauth_state_token(state: str, expected_user_id: str) -> None:
-    """Verify the signed OAuth state token matches the authenticated user."""
-    payload = decode_access_token(state)
-    if payload.get("purpose") != "github_oauth_state" or payload.get("sub") != expected_user_id:
-        raise AuthenticationException("The GitHub authorization state could not be verified. Please restart the connection flow.")

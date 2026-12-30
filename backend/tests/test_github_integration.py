@@ -2,7 +2,7 @@
 from unittest.mock import AsyncMock, patch
 import pytest
 
-from app.core.security import create_oauth_state_token, decrypt_secret, encrypt_secret, verify_oauth_state_token
+from app.core.security import decrypt_secret, encrypt_secret
 from app.services.github_service import GitHubService
 
 
@@ -16,14 +16,11 @@ def _register_and_headers(client, username="ghuser", email="ghuser@example.com")
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_github_token_encryption_and_oauth_state():
+def test_github_token_encryption():
     secret = "ghp_ExampleSuperSecretGitHubToken12345"
     enc = encrypt_secret(secret)
     assert enc != secret
     assert decrypt_secret(enc) == secret
-
-    state = create_oauth_state_token("user123")
-    verify_oauth_state_token(state, "user123")
 
 
 def test_github_path_traversal_and_malicious_guards():
