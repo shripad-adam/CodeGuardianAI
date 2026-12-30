@@ -27,8 +27,17 @@ class Settings(BaseSettings):
     @field_validator("ALLOWED_ORIGINS", mode="after")
     def parse_allowed_origins(cls, value: Union[str, List[str]]) -> List[str]:
         if isinstance(value, str):
-            return [origin.strip() for origin in value.split(",") if origin.strip()]
-        return value
+            cleaned = value.strip()
+            if cleaned.startswith("[") and cleaned.endswith("]"):
+                import json
+                try:
+                    parsed = json.loads(cleaned)
+                    if isinstance(parsed, list):
+                        return [str(o).strip().rstrip("/") for o in parsed if str(o).strip()]
+                except Exception:
+                    pass
+            return [origin.strip().strip('"').strip("'").rstrip("/") for origin in cleaned.split(",") if origin.strip()]
+        return [str(origin).strip().rstrip("/") for origin in value if str(origin).strip()]
 
     # MongoDB Database
     MONGODB_URI: str = "mongodb://localhost:27017"
