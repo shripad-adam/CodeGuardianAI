@@ -9,8 +9,15 @@
 [![MongoDB](https://img.shields.io/badge/MongoDB-Motor_Async-47A248.svg?style=flat&logo=mongodb&logoColor=white)](https://www.mongodb.com)
 [![ReportLab](https://img.shields.io/badge/PDF_Engine-ReportLab-D32F2F.svg?style=flat)](https://www.reportlab.com)
 [![Tests](https://img.shields.io/badge/Tests-29_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
+[![Live App](https://img.shields.io/badge/Live_App-Vercel-000000.svg?style=flat&logo=vercel&logoColor=white)](https://code-guardian-ai-kappa.vercel.app)
 
 > An enterprise-grade, AI-driven code review & repository auditing platform combining **deterministic AST/compiler static analyzers** (Ruff, Pylint, Bandit, ESLint + React/Hooks, `javac`, `gcc`/`g++`, plus optional PMD, SpotBugs, Cppcheck, and Clang-Tidy adapters), **cyclomatic complexity & duplicate code metrics**, **GitHub repository analysis & commit comparison**, and **Google Gemini AI reasoning** to detect logic bugs, security vulnerabilities (OWASP/CWE), calculate explainable 0–100 quality scorecards, generate actionable AI remediation prompts, and export PDF audit reports.
+
+### Live Deployment
+- **Frontend Web App (Vercel):** [https://code-guardian-ai-kappa.vercel.app](https://code-guardian-ai-kappa.vercel.app)
+- **Backend API (Render):** [https://codeguardianai-345s.onrender.com](https://codeguardianai-345s.onrender.com)
+- **Swagger API Docs:** [https://codeguardianai-345s.onrender.com/docs](https://codeguardianai-345s.onrender.com/docs)
+- **API Health Probe:** [https://codeguardianai-345s.onrender.com/api/v1/health](https://codeguardianai-345s.onrender.com/api/v1/health)
 
 ### Supported Project Types (Auto-Detected & Selectable)
 1. **Java** (`javac -Xlint:all`, PMD/SpotBugs adapters, Java security & bug rules)
@@ -320,6 +327,7 @@ CodeGuardianAI/
 │   │   └── utils/                    # starterCode, errorMessages, repoPromptBuilder
 │   ├── package.json
 │   ├── tailwind.config.js
+│   ├── vercel.json                   # SPA fallback rewrites for Vercel hosting
 │   └── vite.config.js
 │
 ├── pytest.ini
