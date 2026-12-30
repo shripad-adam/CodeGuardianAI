@@ -8,7 +8,7 @@
 [![Google Gemini](https://img.shields.io/badge/Google_Gemini-1.5_Flash-4285F4.svg?style=flat&logo=google&logoColor=white)](https://aistudio.google.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Motor_Async-47A248.svg?style=flat&logo=mongodb&logoColor=white)](https://www.mongodb.com)
 [![ReportLab](https://img.shields.io/badge/PDF_Engine-ReportLab-D32F2F.svg?style=flat)](https://www.reportlab.com)
-[![Tests](https://img.shields.io/badge/Tests-28_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
+[![Tests](https://img.shields.io/badge/Tests-29_Passing-brightgreen.svg?style=flat)](file:///backend/tests)
 
 > An enterprise-grade, AI-driven code review & repository auditing platform combining **deterministic AST/compiler static analyzers** (Ruff, Pylint, Bandit, ESLint + React/Hooks, `javac`, `gcc`/`g++`, plus optional PMD, SpotBugs, Cppcheck, and Clang-Tidy adapters), **cyclomatic complexity & duplicate code metrics**, **GitHub repository analysis & commit comparison**, and **Google Gemini AI reasoning** to detect logic bugs, security vulnerabilities (OWASP/CWE), calculate explainable 0–100 quality scorecards, generate actionable AI remediation prompts, and export PDF audit reports.
 
@@ -24,7 +24,7 @@
 
 ### Key Platform Capabilities
 - **AI Improvement Prompt Generator:** Automatically generates a structured, copy-ready remediation prompt at the top of every GitHub repository audit from its pillar scores, complexity/duplication metrics, prioritized recommendations, and top file-wise findings.
-- **Unified Tabbed Review History (`/history`):** Central audit log combining **Code Snippet Reviews** and **Recent Repository Scan History** (`?tab=github`) with search, pagination, commit comparison shortcuts, and PDF exports.
+- **Unified Developer Dashboard & Tabbed History:** The Dashboard aggregates both code snippet reviews and GitHub repository scans (KPIs, quality distribution, tech-stack breakdown, and recent scans), paired with a tabbed **Review History** (`/history`) combining snippet audits and GitHub scan history (`?tab=github`).
 - **Downloadable PDF Audit Reports:** Vector ReportLab PDF exports for both snippet reviews (`/api/v1/reviews/{id}/pdf`) and full GitHub repository analyses (`/api/v1/github/analyses/{id}/pdf`).
 - **Responsive & Safe UX:** Mobile/tablet drawer navigation, adaptive Monaco code/diff editors, user-friendly error formatting, and Sign Out confirmation modal.
 
@@ -227,7 +227,7 @@ npm run dev
 ```powershell
 .\backend\venv\Scripts\pytest -v backend\tests
 ```
-**Test Results:** **28 passed (100% test pass rate).**
+**Test Results:** **29 passed (100% test pass rate).**
 
 ---
 
@@ -309,7 +309,7 @@ CodeGuardianAI/
 │   ├── tools/eslint/                 # Local ESLint & React/Hooks runner config
 │   ├── main.py                       # ASGI Entrypoint
 │   ├── requirements.txt              # Dependencies
-│   └── tests/                        # 28 Automated Pytest Cases
+│   └── tests/                        # 29 Automated Pytest Cases
 │
 ├── frontend/
 │   ├── src/

@@ -1,6 +1,7 @@
 """Schemas for dashboard and analytics metrics."""
 from typing import List
 from pydantic import BaseModel, ConfigDict
+from app.schemas.github_schemas import RepoAnalysisListItem
 from app.schemas.review_schemas import ReviewListItemResponse
 
 
@@ -25,3 +26,10 @@ class DashboardMetricsResponse(BaseModel):
     language_breakdown: List[LanguageStat]
     score_distribution: List[ScoreRangeStat]
     recent_reviews: List[ReviewListItemResponse]
+    total_code_reviews: int = 0
+    total_repo_analyses: int = 0
+    repo_average_score: float = 0.0
+    repo_total_issues: int = 0
+    repo_critical_issues: int = 0
+    total_files_scanned: int = 0
+    recent_repo_analyses: List[RepoAnalysisListItem] = []
