@@ -95,9 +95,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     )
 
 # Configure CORS
+_cors_origins = list(dict.fromkeys([
+    *settings.ALLOWED_ORIGINS,
+    "https://code-guardian-ai-kappa.vercel.app",
+]))
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_origins=_cors_origins,
+    allow_origin_regex=r"^https://code-guardian-ai(?:-[a-z0-9-]+)?\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

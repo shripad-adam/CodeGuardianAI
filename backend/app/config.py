@@ -22,7 +22,10 @@ class Settings(BaseSettings):
     HOST: str = "0.0.0.0"
 
     # CORS configuration
-    ALLOWED_ORIGINS: Union[str, List[str]] = "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173"
+    ALLOWED_ORIGINS: Union[str, List[str]] = (
+        "http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173,"
+        "https://code-guardian-ai-kappa.vercel.app"
+    )
 
     @field_validator("ALLOWED_ORIGINS", mode="after")
     def parse_allowed_origins(cls, value: Union[str, List[str]]) -> List[str]:
